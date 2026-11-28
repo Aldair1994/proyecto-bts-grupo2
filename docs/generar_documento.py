@@ -443,8 +443,18 @@ lista([
     "Qué períodos se excluyen en cada análisis o en el entrenamiento de los modelos lo deciden Data Analyst y el equipo. Cada cifra del informe debe decir si incluye o no esos períodos.",
 ])
 
-# ------------------------------------------------------------------ 6
-doc.add_heading("6. Pendientes del Data Administrator", 1)
+# ------------------------------------------------------------------ 6 (Data Analyst)
+# El texto sale de docs/analisis/04_hallazgos.md; ver docs/analisis/seccion_analista.py.
+sys.path.insert(0, str(B / "docs" / "analisis"))
+from seccion_analista import agregar as agregar_analisis  # noqa: E402
+
+doc.add_page_break()
+_n_fig, _faltan = agregar_analisis(doc, B, numero=6)
+print(f"Capítulo 6 (Data Analyst): {_n_fig} figuras" + (f"; FALTAN {_faltan}" if _faltan else ""))
+doc.add_page_break()
+
+# ------------------------------------------------------------------ 7
+doc.add_heading("7. Pendientes del Data Administrator", 1)
 tabla(["Tarea", "Estado"], [
     ("Diccionario de datos, metadatos y reglas de calidad", "Listo en este documento y en docs/"),
     ("Scripts de descarga y perfilado", "Listos y corridos con los 132 archivos"),
