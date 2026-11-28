@@ -1,4 +1,4 @@
-# Hallazgos del análisis (Data Understanding y Análisis final) — BORRADOR
+# Hallazgos del análisis (Data Understanding y Análisis final)
 
 ## Fuentes y convenciones
 
@@ -291,22 +291,28 @@ Se entrenaron tres variantes según **cuándo** se hace la predicción (`--varia
 5. **Comparar aerolíneas exige contexto**: tipo (las regionales cancelan el doble), años cubiertos (2020 infla a las recientes) y holgura de itinerario (programar más largo "compra" puntualidad).
 6. **2020 demuestra el efecto de la congestión**: con 44 % menos vuelos, la puntualidad subió 10 puntos y subió en todas las franjas. Es un experimento natural que cuantifica cuánto del retraso normal se debe a la saturación del sistema.
 
-## 7. Conclusiones (valor actual de cada objetivo)
+7. **El retraso de un vuelo se puede anticipar el mismo día, no al venderlo.** Con solo el itinerario un modelo apenas ordena el riesgo (AUC-PR 0.298); al saber con cuánto retraso despegó el tramo anterior del mismo avión, acierta 53 de cada 100 alertas y el 10 % de vuelos de más riesgo concentra el 37 % de los retrasos (AUC-PR 0.592). La información que sirve existe una o pocas horas antes de la salida (5.8).
 
-| Objetivo | Valor actual | Meta |
-|---|---|---|
-| 1. Aeropuertos | KPI-4 global 17.64 %; hubs 18.77 % vs. resto 15.47 %; peor grande MDW 25.39 %, mejor SLC 12.34 % | `[META]` por definir con el equipo |
-| 2. Estacionalidad | Meses críticos: junio, julio, diciembre; franja crítica 17:00-21:59 (73.5-75.3 %) | `[META]` |
-| 3. Aerolíneas | Tradicional 83.27 %, bajo costo 80.47 %, regional 80.73 %. Brecha dentro del tipo (periodo): tradicional 10.9 pts, bajo costo 8.1, regional 5.4 | `[META]` |
-| 4. Clima y geografía | Clima 4.74 % de los minutos de retraso; 71.2 % aerolínea + avión tardío; clima 42-59 % de las cancelaciones | `[META]` |
-| 5. Cancelaciones | 1.94 % (periodo), 1.62 % (pre-COVID), 5.99 % (2020); desvío 0.23 % | Modelo: recall 14.5 %, precisión 5.7 % (5.8); `[META]` |
-| 6. COVID | -44.4 % de vuelos mar-dic; peor mes mayo -71.6 %; sin recuperación en 2020 (máx. 66 % del volumen 2019) | `[META]` |
+## 7. Conclusiones (valor actual de cada objetivo frente a su meta)
 
-## 8. Recomendaciones (borrador)
+Las metas son **propuestas del Data Analyst, por validar con el equipo** (detalle en `01_preguntas_kpis.md`).
+
+| Objetivo | Valor actual | Meta propuesta | Estado |
+|---|---|---|---|
+| 1. Aeropuertos | KPI-4 global 17.64 %; hubs 18.77 % vs. resto 15.47 %; peor grande MDW 25.39 %, mejor SLC 12.34 %. Cuartil peor de los 30 grandes: 21.7 % | Cuartil peor de los 30 grandes en 18.6 % (mediana actual de los grandes) | No cumplida (faltan 3.1 puntos) |
+| 2. Estacionalidad | Meses críticos: junio, julio, diciembre; franja crítica 17:00-21:59 (73.5-75.3 %) | Identificar los 3 meses y las 5 horas críticas | Cumplida |
+| 3. Aerolíneas | Tradicional 83.27 %, bajo costo 80.47 %, regional 80.73 %. Brecha dentro del tipo (periodo): tradicional 10.9 pts, bajo costo 8.1, regional 5.4 | Cada aerolínea >= 80 % a tiempo; brecha <= 5 puntos por tipo | No cumplida (9 de 17 aerolíneas en 2019) |
+| 4. Clima y geografía | Clima 4.74 % de los minutos de retraso; 71.2 % aerolínea + avión tardío; clima 42-59 % de las cancelaciones | Explicar >= 70 % de los minutos con causas controlables | Cumplida (71.2 %) |
+| 5. Cancelaciones | 1.94 % (periodo), 1.62 % (pre-COVID), 5.99 % (2020); desvío 0.23 %. Modelo: recall 14.5 %, precisión 5.7 %; decil de más riesgo 2.6 veces el promedio | (a) recall >= 20 % y precisión >= 10 %; (b) decil de más riesgo >= 2 veces el promedio | (a) No cumplida: falta el clima; (b) cumplida |
+| 6. COVID | -44.4 % de vuelos mar-dic; peor mes mayo -71.6 %; máximo 66 % del volumen 2019 | Documentar la caída máxima y el mes de regreso al 80 % de 2019 | Documentado: ningún mes de 2020 llega al 80 % |
+| Modelo (pregunta 24) | AUC-PR 0.298 (itinerario) y 0.592 (operativo); regla de referencia 0.246 | Superar la referencia por >= 0.05 de AUC-PR | Cumplida (+0.052 y +0.346) |
+
+## 8. Recomendaciones
 
 - **Aerolíneas**: reforzar la holgura de rotación después de las 2 p. m. y en jueves y viernes; vigilar el % Severo + Extremo además del KPI-1.
 - **Aeropuertos y autoridad (FAA)**: priorizar capacidad en EWR, LGA, JFK, ORD y SFO (taxi-out y NAS).
 - **Pasajeros**: el vuelo más puntual es el primero de la mañana (92 %); evitar conexiones ajustadas por la tarde y en verano.
+- **Alerta temprana**: usar el retraso de salida del tramo anterior del avión para avisar al pasajero y reasignar puerta, tripulación o avión antes de que el retraso se herede (modelo operativo, 5.8). Para cancelaciones hace falta incorporar el pronóstico del clima.
 - **Monitoreo**: KPI-1, KPI-3 y % Severo + Extremo por hora y aeropuerto en el dashboard.
 
 ## 9. Limitaciones
