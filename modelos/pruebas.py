@@ -58,6 +58,31 @@ def prueba_universo_24_excluye_no_operados():
     assert not d.cancelado.any() and not d.desviado.any()
 
 
+def prueba_variantes():
+    """La rotación del avión nunca entra a la pregunta 25; la variante operativa agrega sus columnas."""
+    assert C.variables_extra("itinerario", 24) == [] and C.variables_extra("congestion", 25) == C.CONGESTION
+    try:
+        C.variables_extra("operativa", 25)
+        raise AssertionError("la rotación del avión entró a la pregunta 25")
+    except ValueError:
+        pass
+    tr, _ = C.universo(generar(20_000), 24)
+    C.tasas_historicas(tr, [])
+    prep = C.Preparador(extras=C.variables_extra("operativa", 24)).ajustar(tr)
+    x = prep.transformar(tr)
+    assert "retraso_salida_tramo_anterior" in x and "retraso_salida" not in x
+    assert not x[prep.numericas].isna().any().any()
+    assert not C.PROHIBIDAS.intersection(prep.variables)
+
+
+def prueba_deciles():
+    y = np.array([1] * 10 + [0] * 90)
+    t = C.tabla_deciles(y, np.linspace(1, 0, 100))          # puntaje perfecto
+    assert len(t) == 10 and t.filas.eq(10).all()
+    assert t.tasa_pct.iloc[0] == 100 and t.tasa_pct.iloc[1:].eq(0).all()
+    assert np.isclose(t.veces_el_promedio.iloc[0], 10) and t.pct_positivos_acumulado.iloc[-1] == 100
+
+
 def prueba_metricas():
     m = C.metricas([1, 0, 1, 0], [0.9, 0.8, 0.2, 0.1], 0.5)
     assert (m["vp"], m["fp"], m["fn"], m["vn"]) == (1, 1, 1, 1)

@@ -4,6 +4,7 @@ Implementa `docs/analisis/03_plan_modelos.md`. Solo el **paso 1** necesita el se
 
 | Archivo | Qué hace |
 |---|---|
+| `muestra_operativa.sql` | Variables adicionales para los mismos vuelos: congestión programada y rotación del avión (tramo anterior). |
 | `muestra.sql` | Consulta de la muestra (un año por ejecución). Muestreo determinista por hash de `flight_id`. |
 | `extraer_muestra.py` | Corre la consulta año por año y guarda `data/modelos/muestra_AAAA.parquet` + `extraccion.json`. |
 | `comun.py` | Variables permitidas y **prohibidas** (fuga), partición temporal, tasas históricas sin fuga, métricas. |
@@ -33,17 +34,31 @@ export PGHOST=localhost PGPORT=15432 PGDATABASE=bts PGUSER=bts_admin PGPASSWORD=
 .venv/bin/python modelos/extraer_muestra.py --salida data/modelos                                    # completa
 # (si se corta, volver a correrla: salta los años ya guardados; la bitácora se escribe año por año)
 
+.venv/bin/python modelos/extraer_muestra.py --operativa --salida data/modelos   # variables adicionales (~10 min) -> operativa_AAAA.parquet
+
 # 2) Sin servidor (se puede apagar):
 .venv/bin/python modelos/correlaciones.py --datos data/modelos --salida modelos/resultados
-.venv/bin/python modelos/entrenar.py --datos data/modelos --salida modelos/resultados
+.venv/bin/python modelos/entrenar.py --datos data/modelos --salida modelos/resultados                        # variante itinerario
+.venv/bin/python modelos/entrenar.py --datos data/modelos --salida modelos/resultados/congestion --variables congestion
+.venv/bin/python modelos/entrenar.py --datos data/modelos --salida modelos/resultados/operativa --variables operativa --pregunta 24
 ```
+
+## Variantes (`--variables`)
+
+| Variante | Agrega | Momento de la predicción | AUC-PR pregunta 24 (prueba 2019) |
+|---|---|---|---:|
+| `itinerario` | nada | al publicar el itinerario | 0.298 |
+| `congestion` | vuelos programados en el aeropuerto en esa hora | al publicar el itinerario | 0.300 |
+| `operativa` | congestión + tramo del día, escala programada y retraso de salida del tramo anterior del mismo avión | cuando el tramo anterior ya despegó | 0.592 |
+
+La variante `operativa` solo aplica a la pregunta 24: en la 25 la falta de matrícula delata la cancelación (`comun.variables_extra` lo impide). Para agregar otra fuente (p. ej. clima): un Parquet por `flight_id` y una entrada en `comun.VARIANTES`.
 
 Comprobar en `data/modelos/extraccion.json` que el % de cancelados y de retraso >= 15 por año se parezca a
 `sql/analisis/resultados/20261127_completo/06_cancelaciones_6.1.csv` y `07_programado_vs_real_7.6.csv`.
 
 ## Salidas (`modelos/resultados/`)
 
-- `resumen_p24.md`, `resumen_p25.md`: prevalencia por partición, métricas en prueba y validación, robustez 2020, búsqueda de hiperparámetros, subgrupos e importancia de variables.
+- `resumen_p24.md`, `resumen_p25.md`: prevalencia por partición, métricas en prueba y validación, robustez 2020, riesgo por decil (`deciles_pNN.csv`), búsqueda de hiperparámetros, subgrupos e importancia de variables.
 - `p24_*.png`, `p25_*.png`: curvas precisión-recall, matriz de confusión (prueba y 2020), importancia, calibración.
 - `correlaciones.md`, `correlaciones.png`, CSV de métricas.
 

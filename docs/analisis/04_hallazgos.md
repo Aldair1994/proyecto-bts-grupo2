@@ -66,7 +66,25 @@ Ver Parte II, hallazgos 5.2, 5.4 y 5.5.
 
 ### 2.11 Relaciones entre variables
 
-**Pendiente**: la matriz de correlación se calcula sobre una muestra de `dw.fact_flights` (ver `03_plan_modelos.md`, sección 10). Correlación ya disponible a nivel agregado: entre estados, minutos de clima por vuelo y puntualidad tienen **r = -0.42** (Pearson y Spearman) [5.6].
+Universo: **3,125,831 vuelos operados** con retraso de llegada informado, muestra aleatoria del 5 % de cada año, de enero de 2010 a febrero de 2020 (sin el periodo COVID). Matrices completas de Pearson y Spearman y figura en `modelos/resultados/correlaciones.md` y `correlaciones.png` [`modelos/correlaciones.py`].
+
+| Variable | Pearson con retraso de llegada >= 15 min | Spearman | ¿Se conoce antes del despegue? |
+|---|---:|---:|---|
+| Retraso de salida (min) | 0.569 | 0.571 | no |
+| Taxi de salida (min) | 0.260 | 0.161 | no |
+| Hora de salida programada | 0.138 | 0.141 | sí |
+| Hora de llegada programada | 0.125 | 0.135 | sí |
+| Taxi de llegada (min) | 0.105 | 0.050 | no |
+| Duración programada (min) | 0.013 | 0.015 | sí |
+| Distancia (millas) | 0.012 | 0.015 | sí |
+| Mes | -0.010 | -0.011 | sí |
+| Día de la semana | -0.008 | -0.008 | sí |
+
+- **Dato**: retraso de salida y retraso de llegada, en minutos, tienen Pearson **0.95** (Spearman 0.65). El vuelo que sale tarde llega tarde: en el aire solo se recuperan unos minutos (2.7). Por eso el retraso de salida no se usa en los modelos (sería predecir el retraso con el propio retraso).
+- **Dato**: entre lo que se conoce antes del despegue, la **hora programada** es la variable numérica más relacionada con el retraso (0.14), coherente con la caída de 19 puntos a lo largo del día (5.2). Distancia y duración programada no tienen relación lineal con el retraso (0.01), coherente con 2.7.
+- **Dato**: distancia y duración programada miden casi lo mismo (0.98), y hora de salida y de llegada programadas también (0.72): son variables redundantes entre sí.
+- **Advertencia**: mes, día de la semana y hora son cíclicos; una correlación lineal cercana a cero **no** significa que no influyan (junio, julio y diciembre son los meses críticos, 5.2). Aerolínea, aeropuerto y ruta son categóricas y no entran en esta matriz: su efecto se mide en los modelos (5.8).
+- A nivel agregado: entre estados, minutos de clima por vuelo y puntualidad tienen **r = -0.42** (Pearson y Spearman) [5.6].
 
 ### 4. Informe de calidad de datos [1.4 a 1.11, 5.9]
 
@@ -197,7 +215,70 @@ Ver Parte II, hallazgos 5.2, 5.4 y 5.5.
 
 ### 5.8 Modelos (preguntas 24 y 25)
 
-**Pendiente**: correr los modelos según `03_plan_modelos.md`. Datos útiles ya medidos: prevalencia de la clase positiva de la pregunta 24 (retraso de llegada >= 15) = 18.3 % de los operados; de la pregunta 25 = 1.2-2.2 % por año antes de 2020. Variables candidatas con efecto claro (conocidas antes del despegue): hora programada de salida (19 puntos de diferencia), mes, día de la semana, aerolínea, aeropuerto de origen y destino. La distancia aporta poco.
+Resultados completos, búsqueda de hiperparámetros y figuras en `modelos/resultados/` (`resumen_p24.md`, `resumen_p25.md`) [`modelos/entrenar.py`]. Muestra de 5,293,676 vuelos: 5 % de cada año 2010-2017 (entrenamiento) y 15 % de 2018 (validación), 2019 (prueba) y 2020 (robustez). Ningún modelo usa datos del propio vuelo posteriores a su salida (retraso de salida, hora real, taxi). Hiperparámetros y umbral (máximo F1) se eligieron en validación; la prueba se evaluó una sola vez.
+
+Se entrenaron tres variantes según **cuándo** se hace la predicción (`--variables` en `entrenar.py`):
+
+| Variante | Qué sabe el modelo | Momento de la predicción | Resultados |
+|---|---|---|---|
+| Itinerario | ruta, hora y fecha programadas, aerolínea, distancia | al publicar el itinerario (meses antes) | `modelos/resultados/` |
+| Congestión | lo anterior + vuelos programados en el aeropuerto en esa hora | igual | `modelos/resultados/congestion/` |
+| Operativa (solo pregunta 24) | lo anterior + rotación del avión: tramo del día, escala programada y **retraso de salida del tramo anterior del mismo avión** | cuando el tramo anterior ya despegó (del orden de 1 a 3 horas antes; estimado con la duración del tramo y la escala, no medido) | `modelos/resultados/operativa/` |
+
+**Pregunta 24, modelo de itinerario: ¿el vuelo llegará con 15 minutos o más de retraso?** Universo: vuelos operados. Prueba 2019: 1,090,234 vuelos, **19.07 %** con retraso (ese es el AUC-PR de un modelo al azar).
+
+| Modelo | Accuracy | Precisión | Recall | F1 | AUC-PR | AUC-ROC |
+|---|---:|---:|---:|---:|---:|---:|
+| Clase mayoritaria ("nunca se retrasa") | 0.809 | 0.000 | 0.000 | 0.000 | 0.191 | 0.500 |
+| Regla (tasa histórica de la aerolínea en esa franja) | 0.523 | 0.233 | 0.657 | 0.344 | 0.246 | 0.601 |
+| Regresión logística | 0.569 | 0.254 | 0.654 | 0.366 | 0.281 | 0.638 |
+| Bosque aleatorio | 0.592 | 0.263 | 0.631 | 0.371 | 0.296 | 0.649 |
+| **Gradient boosting** | 0.589 | 0.262 | 0.635 | 0.371 | **0.298** | 0.649 |
+
+- **Dato**: el mejor modelo (gradient boosting) detecta el **63.5 %** de los vuelos retrasados, pero de cada 100 vuelos que marca solo **26** se retrasan. Para lograr ese recall marca casi la mitad de los vuelos.
+- **Dato**: los tres modelos superan a las líneas base (AUC-PR 0.28-0.30 frente a 0.246 de la regla y 0.191 del azar), pero la mejora es moderada: AUC-ROC de 0.65. Bosque aleatorio y gradient boosting empatan; la logística queda 1.5 puntos abajo.
+- **Dato**: la accuracy engaña: decir "ningún vuelo se retrasa" acierta el 80.9 % y no detecta ninguno. Por eso se reporta precisión, recall y AUC-PR.
+- **Variables más importantes** (caída del AUC-PR al permutarlas): aeropuerto de destino (0.042) y de origen (0.041), hora programada de salida (0.025), mes (0.023) y aerolínea (0.017). Distancia aporta 0.005. Coincide con los hallazgos 5.1 a 5.3.
+- **Por subgrupo**: el modelo funciona mejor donde hay más retraso: recall 0.84 en la noche y 0.74 en la tarde, frente a 0.28 en la mañana.
+- **Robustez 2020**: en enero-febrero (prevalencia 14.3 %) el AUC-PR baja a 0.18-0.19, y en marzo-diciembre (8.2 %) a 0.10, apenas arriba del azar. El modelo aprendido con 2010-2017 no se traslada al periodo COVID.
+- **Riesgo por decil** (vuelos ordenados por puntaje, 10 grupos iguales): en el 10 % de vuelos con más riesgo se retrasa el **36.1 %**; en el 10 % con menos riesgo, el **7.4 %**. El modelo ordena el riesgo (5 veces entre extremos) aunque no acierte vuelo por vuelo.
+- **Interpretación**: con lo que se sabe al programar el vuelo (ruta, hora, mes, aerolínea) se puede ordenar el riesgo, pero no predecir el retraso de un vuelo concreto. Falta lo que ocurre el mismo día.
+
+**Pregunta 24, comparación de variantes** (gradient boosting, prueba 2019, prevalencia 19.07 %):
+
+| Variante | Accuracy | Precisión | Recall | F1 | AUC-PR | AUC-ROC | Retraso en el decil de más riesgo | En el de menos riesgo |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Itinerario | 0.589 | 0.262 | 0.635 | 0.371 | 0.298 | 0.649 | 36.1 % | 7.4 % |
+| Congestión | 0.594 | 0.263 | 0.628 | 0.371 | 0.300 | 0.650 | 36.4 % | 7.2 % |
+| **Operativa** | **0.819** | **0.526** | 0.513 | **0.520** | **0.592** | **0.778** | **71.3 %** | **4.8 %** |
+
+- **Dato**: la congestión programada **no aporta** (AUC-PR 0.300 frente a 0.298): el modelo ya la conocía a través del aeropuerto y la hora.
+- **Dato**: saber cómo va el avión **duplica** el desempeño (AUC-PR de 0.298 a 0.592). De cada 100 vuelos que el modelo operativo marca, **53** se retrasan (antes 26), y detecta el 51 % de los retrasos. El 10 % de vuelos con más riesgo concentra el **37.4 %** de todos los retrasos del año.
+- **Dato**: la variable más importante es, por mucho, el retraso de salida del tramo anterior del avión (caída del AUC-PR de 0.343 al permutarla), seguida de la escala programada (0.096). Aeropuertos y hora pasan a segundo plano (0.02-0.03). En la muestra de 2012, cuando el tramo anterior salió con más de 60 min de retraso, el 86 % de los vuelos llegó tarde; cuando salió a tiempo, el 10 %.
+- **Dato**: los tres algoritmos mejoran en el mismo orden: logística 0.512, bosque aleatorio 0.572, gradient boosting 0.592.
+- **Robustez 2020**: el modelo operativo se sostiene mejor: AUC-PR 0.50 en enero-febrero (prevalencia 14.3 %) y 0.30 en marzo-diciembre (8.2 %), frente a 0.18 y 0.10 del de itinerario. El mecanismo (el retraso se hereda entre tramos) no cambió con la pandemia.
+- **Por subgrupo**: funciona mejor de tarde y noche (AUC-PR 0.64 y 0.70) que de mañana (0.40), porque el primer vuelo del avión no tiene tramo anterior. El **25 %** de los vuelos no tiene tramo anterior ese día y para ellos el modelo equivale al de itinerario.
+- **Interpretación**: confirma con un modelo el hallazgo 5.4 ("avión tardío" es la primera causa, 40 % de los minutos): **el retraso se hereda a lo largo de la rotación del avión**. Son dos herramientas distintas: el modelo de itinerario sirve para planificar (qué rutas y horarios tienen más riesgo) y el operativo para avisar al pasajero y reasignar recursos el mismo día.
+- **Límite del modelo operativo**: no usa nada del propio vuelo, pero **no** se puede aplicar al comprar el boleto. Supone que el tramo anterior se identifica por la matrícula programada (si la aerolínea cambia de avión, la predicción pierde su base).
+
+**Pregunta 25: ¿el vuelo será cancelado?** Universo: todos los vuelos programados. Prueba 2019: 1,113,253 vuelos, **1.81 %** cancelados.
+
+| Modelo | Accuracy | Precisión | Recall | F1 | AUC-PR | AUC-ROC |
+|---|---:|---:|---:|---:|---:|---:|
+| Clase mayoritaria ("nunca se cancela") | 0.982 | 0.000 | 0.000 | 0.000 | 0.018 | 0.500 |
+| Regla (tasa histórica del aeropuerto de origen en ese mes) | 0.926 | 0.042 | 0.143 | 0.065 | 0.029 | 0.613 |
+| Regresión logística | 0.910 | 0.048 | 0.210 | 0.078 | 0.037 | 0.658 |
+| **Gradient boosting** | 0.941 | 0.057 | 0.145 | 0.082 | **0.039** | 0.676 |
+
+- **Dato**: la cancelación **no se puede predecir con utilidad práctica** usando solo datos del itinerario. El mejor modelo duplica al azar (AUC-PR 0.039 frente a 0.018), pero de cada 100 alertas solo **6** son cancelaciones reales y detecta el 14.5 %.
+- **Dato**: un modelo con 98.2 % de accuracy ("nunca se cancela") no detecta ninguna cancelación. Es el ejemplo más claro de por qué la accuracy no sirve con eventos raros.
+- **Variables más importantes**: aeropuerto de origen (0.018) y destino (0.015), mes (0.013) y aerolínea (0.007). Detecta mejor en regionales (recall 0.25) que en tradicionales (0.05), coherente con que las regionales cancelan el doble (5.3).
+- **Robustez 2020**: de marzo a diciembre (7.69 % de cancelados) el AUC-PR es 0.089, prácticamente el azar (0.077). Las cancelaciones de la pandemia no siguen ningún patrón aprendido.
+- **Riesgo por decil**: el 10 % de vuelos con más riesgo se cancela **4.75 %** y el 10 % con menos riesgo **0.51 %** (9 veces). El modelo no sirve para dar alertas, pero sí separa itinerarios de riesgo alto y bajo.
+- **Congestión**: no cambia nada (AUC-PR 0.039). **La variante operativa no se aplica a esta pregunta**: en 2019 el 13 % de los vuelos cancelados no trae matrícula y ningún vuelo operado carece de ella, así que la variable delataría la cancelación.
+- **Interpretación**: las cancelaciones dependen de eventos del día (tormentas, 42-59 % de los cancelados, 5.4) que el itinerario no contiene. Un modelo útil necesitaría el pronóstico del clima.
+
+**Advertencias**: los modelos entrenados con pesos de clase no están calibrados (su puntaje ordena el riesgo, no es una probabilidad; ver `p24_calibracion.png` y `p25_calibracion.png`). Todo se midió sobre una muestra, no sobre los 67.2 M de vuelos.
 
 ---
 
@@ -218,7 +299,7 @@ Ver Parte II, hallazgos 5.2, 5.4 y 5.5.
 | 2. Estacionalidad | Meses críticos: junio, julio, diciembre; franja crítica 17:00-21:59 (73.5-75.3 %) | `[META]` |
 | 3. Aerolíneas | Tradicional 83.27 %, bajo costo 80.47 %, regional 80.73 %. Brecha dentro del tipo (periodo): tradicional 10.9 pts, bajo costo 8.1, regional 5.4 | `[META]` |
 | 4. Clima y geografía | Clima 4.74 % de los minutos de retraso; 71.2 % aerolínea + avión tardío; clima 42-59 % de las cancelaciones | `[META]` |
-| 5. Cancelaciones | 1.94 % (periodo), 1.62 % (pre-COVID), 5.99 % (2020); desvío 0.23 % | `[META]` recall/precisión del modelo |
+| 5. Cancelaciones | 1.94 % (periodo), 1.62 % (pre-COVID), 5.99 % (2020); desvío 0.23 % | Modelo: recall 14.5 %, precisión 5.7 % (5.8); `[META]` |
 | 6. COVID | -44.4 % de vuelos mar-dic; peor mes mayo -71.6 %; sin recuperación en 2020 (máx. 66 % del volumen 2019) | `[META]` |
 
 ## 8. Recomendaciones (borrador)
@@ -235,4 +316,4 @@ Ver Parte II, hallazgos 5.2, 5.4 y 5.5.
 - Cambios en las aerolíneas que reportan a BTS (salto de 2018, años faltantes de regionales).
 - Códigos de cancelación de 2020 (D) no reflejan la causa real.
 - `periodo_covid` desde 2020-03-01 es un supuesto.
-- Correlaciones a nivel de vuelo y modelos aún pendientes.
+- Correlaciones y modelos calculados sobre una muestra (5 % de 2010-2017, 15 % de 2018-2020), sin datos de clima. El modelo de itinerario ordena el riesgo pero no predice vuelos individuales; el operativo mejora mucho pero solo sirve horas antes de la salida y no cubre cancelaciones (5.8).

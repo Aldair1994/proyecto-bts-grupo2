@@ -45,6 +45,34 @@ CLAVES_TASA = {
 SUAVIZADO = 200          # vuelos "ficticios" con la tasa global (evita tasas extremas con poco volumen)
 MAX_CATEGORIAS = 250     # HistGradientBoosting admite hasta 255 categorías por variable
 
+# Variables adicionales (modelos/muestra_operativa.sql), por variante del modelo:
+#   itinerario: solo lo publicado en el itinerario (modelo original).
+#   congestion: + vuelos programados en el aeropuerto a esa hora (también se conoce al publicar).
+#   operativa:  + rotación del avión, incluido el retraso de salida de su tramo anterior. Se conoce
+#               antes de la salida del vuelo pero no al publicar el itinerario: es otra pregunta
+#               ("¿se retrasará, sabiendo cómo va el avión hoy?"). Solo pregunta 24: en la 25 la
+#               matrícula ausente delata la cancelación.
+CONGESTION = ["salidas_prog_origen_hora", "llegadas_prog_destino_hora"]
+ROTACION = ["tramo_del_dia", "escala_prog_min", "retraso_salida_tramo_anterior", "sin_tramo_anterior"]
+VARIANTES = {"itinerario": [], "congestion": CONGESTION, "operativa": CONGESTION + ROTACION}
+DESCRIPCION_VARIANTE = {
+    "itinerario": "solo datos del itinerario",
+    "congestion": "itinerario + congestión programada del aeropuerto (salidas y llegadas programadas "
+                  "en la misma hora)",
+    "operativa": "itinerario + congestión programada + rotación del avión (tramo del día, escala "
+                 "programada y **retraso de salida del tramo anterior del mismo avión**). Se conoce antes "
+                 "de la salida, no al publicar el itinerario",
+}
+
+
+def variables_extra(variante: str, pregunta: int) -> list:
+    extras = list(VARIANTES[variante])
+    if pregunta == 25 and set(extras) & set(ROTACION):
+        raise ValueError("La rotación del avión no se usa en la pregunta 25: los vuelos cancelados "
+                         "a menudo no traen matrícula y la variable delataría la cancelación.")
+    return extras
+
+
 PREGUNTAS = {
     24: {"objetivo": "retraso_llegada_15", "nombre": "retraso de llegada >= 15 min",
          "universo": "vuelos operados (ni cancelados ni desviados)",
@@ -67,7 +95,12 @@ def cargar_muestra(carpeta: Path) -> pd.DataFrame:
     archivos = sorted(Path(carpeta).glob("muestra_*.parquet"))
     if not archivos:
         raise SystemExit(f"No hay archivos muestra_*.parquet en {carpeta}")
-    return derivar(pd.concat([pd.read_parquet(a) for a in archivos], ignore_index=True))
+    df = pd.concat([pd.read_parquet(a) for a in archivos], ignore_index=True)
+    extra = sorted(Path(carpeta).glob("operativa_*.parquet"))
+    if extra:
+        op = pd.concat([pd.read_parquet(a) for a in extra], ignore_index=True)
+        df = df.merge(op, on="flight_id", how="left", validate="one_to_one")
+    return derivar(df)
 
 
 def derivar(df: pd.DataFrame) -> pd.DataFrame:
@@ -76,6 +109,8 @@ def derivar(df: pd.DataFrame) -> pd.DataFrame:
     df["franja"] = franja_de_hora(df["hora_salida"])
     for c in ["es_feriado", "es_fin_semana", "periodo_covid", "cancelado", "desviado"]:
         df[c] = df[c].astype(bool)
+    if "retraso_salida_tramo_anterior" in df:
+        df["sin_tramo_anterior"] = df["retraso_salida_tramo_anterior"].isna().astype(int)
     return df
 
 
@@ -155,22 +190,30 @@ class Preparador:
     categorias: dict = field(default_factory=dict)
     medianas: dict = field(default_factory=dict)
     variables: list = field(default_factory=list)
+    extras: list = field(default_factory=list)      # variables numéricas adicionales (VARIANTES)
+
+    @property
+    def numericas(self) -> list:
+        return NUMERICAS + list(self.extras) + list(CLAVES_TASA)
 
     def ajustar(self, train: pd.DataFrame):
-        self.variables = NUMERICAS + list(CLAVES_TASA) + CATEGORICAS
+        faltan = [c for c in self.extras if c not in train]
+        if faltan:
+            raise SystemExit(f"Faltan columnas {faltan}: extraer con extraer_muestra.py --operativa")
+        self.variables = self.numericas + CATEGORICAS
         fuga = PROHIBIDAS.intersection(self.variables)
         if fuga:
             raise ValueError(f"Variables con fuga de información en el modelo: {sorted(fuga)}")
         for c in CATEGORICAS:
             frec = train[c].fillna("Desconocido").value_counts()
             self.categorias[c] = list(frec.index[:MAX_CATEGORIAS]) + ["Otros"]
-        for c in NUMERICAS + list(CLAVES_TASA):
+        for c in self.numericas:
             self.medianas[c] = float(pd.to_numeric(train[c], errors="coerce").median())
         return self
 
     def transformar(self, df: pd.DataFrame) -> pd.DataFrame:
         x = pd.DataFrame(index=df.index)
-        for c in NUMERICAS + list(CLAVES_TASA):
+        for c in self.numericas:
             x[c] = pd.to_numeric(df[c], errors="coerce").astype(float).fillna(self.medianas[c])
         for c in CATEGORICAS:
             v = df[c].fillna("Desconocido")
@@ -186,6 +229,19 @@ def umbral_max_f1(y, p) -> float:
     if len(umb) == 0:
         return float("inf")
     return float(umb[int(np.argmax(f1))])
+
+
+def tabla_deciles(y, p) -> pd.DataFrame:
+    """Vuelos ordenados por puntaje y partidos en 10 grupos iguales (1 = mayor riesgo).
+    Muestra si el modelo ordena bien el riesgo, sin depender de un umbral."""
+    d = pd.DataFrame({"y": np.asarray(y).astype(int), "p": np.asarray(p)})
+    d = d.sort_values("p", ascending=False, kind="stable").reset_index(drop=True)
+    d["decil"] = (np.arange(len(d)) * 10 // len(d)) + 1
+    t = d.groupby("decil")["y"].agg(filas="count", positivos="sum").reset_index()
+    t["tasa_pct"] = 100 * t.positivos / t.filas
+    t["veces_el_promedio"] = t.tasa_pct / (100 * d.y.mean()) if d.y.mean() else 0.0
+    t["pct_positivos_acumulado"] = 100 * t.positivos.cumsum() / max(d.y.sum(), 1)
+    return t
 
 
 def metricas(y, p, umbral) -> dict:
