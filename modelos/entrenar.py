@@ -48,8 +48,8 @@ LR_ONEHOT = ["aerolinea", "tipo_aerolinea", "estado_origen", "estado_destino",
 
 
 # ---------------------------------------------------------------------------- modelos
-def construir_logistica(c_reg):
-    escalar = [v for v in C.NUMERICAS + list(C.CLAVES_TASA) if v not in LR_ONEHOT]
+def construir_logistica(c_reg, numericas):
+    escalar = [v for v in numericas if v not in LR_ONEHOT]
     ct = ColumnTransformer([
         ("cat", OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=500), LR_ONEHOT),
         ("num", StandardScaler(), escalar),
@@ -72,7 +72,7 @@ def a_codigos(x: pd.DataFrame) -> pd.DataFrame:
     return x
 
 
-def candidatos(pregunta, rapido):
+def candidatos(pregunta, rapido, numericas):
     """(nombre, configuración legible, fábrica del estimador, transformación de X, filas máx. de entrenamiento)."""
     n_arb = 40 if rapido else 150
     iters = 60 if rapido else 400
@@ -86,7 +86,7 @@ def candidatos(pregunta, rapido):
          lambda x: x, None)
         for h, lr in ([(31, 0.1)] if rapido else [(31, 0.1), (127, 0.1)])
     ]
-    lr = [("Regresión logística", f"C={c}", (lambda c=c: construir_logistica(c)), a_texto, None)
+    lr = [("Regresión logística", f"C={c}", (lambda c=c: construir_logistica(c, numericas)), a_texto, None)
           for c in ([1.0] if rapido else [0.1, 1.0])]
     rf = [("Bosque aleatorio", f"árboles={n_arb}, prof={p}, hoja_min=50",
            (lambda p=p: RandomForestClassifier(
@@ -98,7 +98,7 @@ def candidatos(pregunta, rapido):
 
 
 # ---------------------------------------------------------------------------- flujo
-def preparar(parts: C.Particiones, pregunta: int):
+def preparar(parts: C.Particiones, pregunta: int, variante: str = "itinerario"):
     tr, desc_tr = C.universo(parts.entrenamiento, pregunta)
     evals = {}
     descartes = {"entrenamiento": desc_tr}
@@ -107,15 +107,15 @@ def preparar(parts: C.Particiones, pregunta: int):
         evals[p.nombre] = d
         descartes[p.nombre] = n
     prior = C.tasas_historicas(tr, list(evals.values()))
-    prep = C.Preparador().ajustar(tr)
+    prep = C.Preparador(extras=C.variables_extra(variante, pregunta)).ajustar(tr)
     return tr, evals, prep, prior, descartes
 
 
-def entrenar_pregunta(df, pregunta, opcion, rapido, salida: Path):
+def entrenar_pregunta(df, pregunta, opcion, rapido, salida: Path, variante: str = "itinerario"):
     info = C.PREGUNTAS[pregunta]
     t0 = time.time()
     parts = C.particionar(df, opcion)
-    tr, evals, prep, prior, descartes = preparar(parts, pregunta)
+    tr, evals, prep, prior, descartes = preparar(parts, pregunta, variante)
     nombre_val, nombre_test = parts.validacion.nombre, parts.prueba.nombre
     xtr = prep.transformar(tr)
     xs = {k: prep.transformar(v) for k, v in evals.items()}
@@ -136,7 +136,7 @@ def entrenar_pregunta(df, pregunta, opcion, rapido, salida: Path):
     importancias = {}
     rng = np.random.default_rng(SEMILLA)
 
-    for nombre, cfg, fabrica, tx, max_filas in candidatos(pregunta, rapido):
+    for nombre, cfg, fabrica, tx, max_filas in candidatos(pregunta, rapido, prep.numericas):
         idx = np.arange(len(xtr))
         if max_filas and len(idx) > max_filas:
             idx = rng.choice(idx, max_filas, replace=False)
@@ -188,6 +188,8 @@ def entrenar_pregunta(df, pregunta, opcion, rapido, salida: Path):
     sub.to_csv(salida / f"subgrupos_{pref}.csv", index=False)
     imp.to_csv(salida / f"importancia_{pref}.csv", index=False)
     pd.DataFrame(busqueda).to_csv(salida / f"busqueda_{pref}.csv", index=False)
+    dec = C.tabla_deciles(ys[nombre_test], puntajes[mejor][nombre_test])
+    dec.to_csv(salida / f"deciles_{pref}.csv", index=False)
 
     figura_pr(pregunta, info, puntajes, ys, nombre_test, salida / f"{pref}_curvas_pr.png")
     figura_confusion(pregunta, info, ys, puntajes, umbrales, mejor, [nombre_test, *[p.nombre for p in parts.robustez]],
@@ -196,7 +198,8 @@ def entrenar_pregunta(df, pregunta, opcion, rapido, salida: Path):
     figura_calibracion(pregunta, info, ys[nombre_test], puntajes[mejor][nombre_test], mejor,
                        salida / f"{pref}_calibracion.png")
     escribir_resumen(pregunta, info, parts, tr, prior, descartes, met, sub, imp, busqueda, mejor,
-                     nombre_val, nombre_test, rapido, time.time() - t0, salida / f"resumen_{pref}.md")
+                     nombre_val, nombre_test, rapido, time.time() - t0, salida / f"resumen_{pref}.md",
+                     variante, dec)
     print(f"[p{pregunta}] listo en {time.time() - t0:.0f} s; mejor modelo en validación: {mejor}")
 
 
@@ -298,11 +301,12 @@ def _tabla(df, cols, fmt):
 
 
 def escribir_resumen(pregunta, info, parts, tr, prior, descartes, met, sub, imp, busqueda, mejor,
-                     nombre_val, nombre_test, rapido, segundos, ruta):
+                     nombre_val, nombre_test, rapido, segundos, ruta, variante="itinerario", dec=None):
     f = {"prevalencia_pct": "{:.2f}", "accuracy": "{:.3f}", "precision": "{:.3f}", "recall": "{:.3f}",
          "f1": "{:.3f}", "f2": "{:.3f}", "auc_pr": "{:.3f}", "auc_roc": "{:.3f}", "umbral": "{:.3f}",
          "filas": "{:,}", "positivos": "{:,}", "vp": "{:,}", "fp": "{:,}", "fn": "{:,}", "vn": "{:,}",
-         "auc_pr_validacion": "{:.4f}", "filas_entrenamiento": "{:,}", "caida_auc_pr": "{:.4f}", "desv": "{:.4f}"}
+         "auc_pr_validacion": "{:.4f}", "filas_entrenamiento": "{:,}", "caida_auc_pr": "{:.4f}", "desv": "{:.4f}",
+         "tasa_pct": "{:.2f}", "veces_el_promedio": "{:.2f}", "pct_positivos_acumulado": "{:.1f}"}
     cols = ["modelo", "umbral", "accuracy", "precision", "recall", "f1", "f2", "auc_pr", "auc_roc"]
     prev = met[met.modelo == "Clase mayoritaria"][["particion", "filas", "positivos", "prevalencia_pct"]]
     prev = pd.concat([pd.DataFrame([{"particion": "entrenamiento", "filas": len(tr),
@@ -315,8 +319,9 @@ def escribir_resumen(pregunta, info, parts, tr, prior, descartes, met, sub, imp,
         f"- **Partición** (opción {parts.opcion} de `docs/analisis/03_plan_modelos.md` §5): entrenamiento "
         f"{int(tr.anio.min())}-{int(tr.anio.max())} (muestra 5 %), {nombre_val}, {nombre_test}"
         + (" y 2020 como prueba de robustez (muestra 15 %)." if parts.opcion == "B" else "."),
-        "- **Variables**: solo conocidas antes del despegue (§3) más tasas históricas calculadas solo con "
-        "entrenamiento (fuera de pliegue por año en las filas de entrenamiento). Ninguna variable de §4.",
+        f"- **Variables** (variante `{variante}`): {C.DESCRIPCION_VARIANTE[variante]}; más tasas históricas "
+        "calculadas solo con entrenamiento (fuera de pliegue por año en las filas de entrenamiento). "
+        "Ninguna variable del propio vuelo posterior a su salida (§4).",
         "- Hiperparámetros y umbral (máximo F1) elegidos en **validación**; la prueba se evaluó una sola vez.",
         f"- **Mejor modelo en validación (AUC-PR)**: {mejor}.",
         f"- Tiempo total: {segundos / 60:.1f} min.",
@@ -342,6 +347,11 @@ def escribir_resumen(pregunta, info, parts, tr, prior, descartes, met, sub, imp,
             texto += [f"## Robustez: {p.nombre} ({p.descripcion})", "",
                       _tabla(met[met.particion == p.nombre], cols, f), ""]
     texto += [
+        f"## Riesgo por decil de {mejor} ({nombre_test})", "",
+        "Vuelos ordenados por el puntaje del modelo y partidos en 10 grupos iguales (decil 1 = mayor riesgo). "
+        "No depende de ningún umbral.", "",
+        _tabla(dec, ["decil", "filas", "positivos", "tasa_pct", "veces_el_promedio", "pct_positivos_acumulado"], f),
+        "",
         "## Búsqueda de hiperparámetros (validación)", "",
         _tabla(pd.DataFrame(busqueda), ["modelo", "configuracion", "filas_entrenamiento", "auc_pr_validacion", "segundos"], f),
         "",
@@ -364,11 +374,13 @@ def main():
     ap.add_argument("--particion", default="B", choices=["A", "B"])
     ap.add_argument("--salida", default="modelos/resultados")
     ap.add_argument("--rapido", action="store_true", help="menos filas y árboles (solo para probar)")
+    ap.add_argument("--variables", default="itinerario", choices=list(C.VARIANTES),
+                    help="itinerario (por defecto), congestion u operativa (solo pregunta 24); ver comun.py")
     a = ap.parse_args()
     df = C.cargar_muestra(Path(a.datos))
     print(f"muestra: {len(df):,} filas, años {df.anio.min()}-{df.anio.max()}")
     for q in a.pregunta:
-        entrenar_pregunta(df, q, a.particion, a.rapido, Path(a.salida))
+        entrenar_pregunta(df, q, a.particion, a.rapido, Path(a.salida), a.variables)
 
 
 if __name__ == "__main__":

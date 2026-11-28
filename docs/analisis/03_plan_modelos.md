@@ -49,6 +49,20 @@ Los 3 modelos mínimos del proyecto pueden ser 3 algoritmos distintos sobre la p
 | Desviado | `desviado` | ocurre durante el vuelo |
 | Matrícula | `matricula` | no sirve de variable general (alta cardinalidad); el retraso del avión anterior sí sería válido pero requiere reconstruir la secuencia y que el vuelo previo ya haya aterrizado al momento de predecir; fuera del alcance inicial |
 
+### 4.1 Variantes por momento de predicción (agregado el 2026-11-28)
+
+El **retraso de salida del tramo anterior del mismo avión** no es una variable del vuelo que se predice y se conoce antes de su salida, pero no al publicar el itinerario. Por eso va en un modelo aparte:
+
+| Variante (`entrenar.py --variables`) | Variables adicionales (`modelos/muestra_operativa.sql`) | Momento | Preguntas |
+|---|---|---|---|
+| `itinerario` | ninguna | al publicar el itinerario | 24 y 25 |
+| `congestion` | `salidas_prog_origen_hora`, `llegadas_prog_destino_hora` | al publicar el itinerario | 24 y 25 |
+| `operativa` | las anteriores + `tramo_del_dia`, `escala_prog_min`, `retraso_salida_tramo_anterior`, `sin_tramo_anterior` | cuando el tramo anterior del avión ya despegó | **solo 24** |
+
+- Tramo anterior = vuelo previo de la misma matrícula el mismo día (orden por hora programada) que termina en el aeropuerto de origen de este vuelo. Se usa su retraso de **salida** (no el de llegada) para que el dato exista antes.
+- No se usa en la pregunta 25: los vuelos cancelados a menudo no traen matrícula (13 % en 2019) y ningún operado carece de ella; la variable delataría la cancelación. `comun.variables_extra` lo impide.
+- Las variantes se reportan lado a lado; ninguna reemplaza a la de itinerario.
+
 ## 5. Partición temporal
 
 La partición es por fecha (no aleatoria), para simular el uso real (predecir el futuro con datos del pasado).

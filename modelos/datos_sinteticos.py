@@ -40,6 +40,11 @@ def generar(filas: int, semilla: int = 7) -> pd.DataFrame:
     lc = -4.3 + 0.8 * np.isin(mes, [1, 2]) + 0.5 * (io % 11 == 0) + 0.3 * (aer == "OO") + 2.0 * covid
     cancelado = rng.random(filas) < 1 / (1 + np.exp(-lc))
     desviado = ~cancelado & (rng.random(filas) < 0.0025)
+    # Variables de modelos/muestra_operativa.sql: el retraso del tramo anterior empuja el retraso.
+    tramo = rng.integers(1, 7, filas)
+    ret_ant = np.where(tramo == 1, np.nan, rng.gamma(1.2, 12, filas) - 8)
+    logit = logit + 0.04 * np.nan_to_num(ret_ant)
+    retraso15 = rng.random(filas) < 1 / (1 + np.exp(-logit))
     ret_sal = np.where(retraso15, rng.gamma(2, 25, filas), rng.normal(-3, 6, filas))
     ret_lle = ret_sal + rng.normal(-5, 8, filas)
     df = pd.DataFrame({
@@ -58,6 +63,11 @@ def generar(filas: int, semilla: int = 7) -> pd.DataFrame:
         "retraso_llegada": np.where(cancelado | desviado, np.nan, ret_lle.round()),
         "taxi_out": np.where(cancelado, np.nan, rng.gamma(3, 5, filas).round()),
         "taxi_in": np.where(cancelado | desviado, np.nan, rng.gamma(2, 4, filas).round()),
+        "salidas_prog_origen_hora": rng.integers(1, 90, filas),
+        "llegadas_prog_destino_hora": rng.integers(1, 90, filas),
+        "tramo_del_dia": tramo.astype(float),
+        "escala_prog_min": np.where(tramo == 1, np.nan, rng.integers(25, 180, filas)),
+        "retraso_salida_tramo_anterior": np.round(ret_ant),
     })
     return df
 

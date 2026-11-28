@@ -25,6 +25,7 @@ import psycopg
 import comun as C
 
 SQL = (Path(__file__).parent / "muestra.sql").read_text(encoding="utf-8")
+SQL_OPERATIVA = (Path(__file__).parent / "muestra_operativa.sql").read_text(encoding="utf-8")
 TIPOS = {
     "flight_id": "int64", "cubeta": "int16", "fecha_id": "int32", "anio": "int16", "mes": "int8",
     "dia_semana": "int8", "hora_salida": "Int8", "hora_llegada_prog": "Int16",
@@ -36,11 +37,11 @@ TIPOS = {
 BOOLEANAS = ["es_feriado", "es_fin_semana", "periodo_covid", "cancelado", "desviado", "retraso_llegada_15"]
 
 
-def consulta(anio: int, por_mil: int, limite: int | None) -> str:
+def consulta(anio: int, por_mil: int, limite: int | None, sql: str = SQL) -> str:
     anio, por_mil = int(anio), int(por_mil)          # enteros: no hay inyección posible
     if not (2010 <= anio <= 2020 and 0 < por_mil <= 1000):
         raise ValueError("año o tasa fuera de rango")
-    q = SQL.format(desde=anio * 10000 + 101, hasta=anio * 10000 + 1231, por_mil=por_mil)
+    q = sql.format(desde=anio * 10000 + 101, hasta=anio * 10000 + 1231, por_mil=por_mil)
     q = "\n".join(l for l in q.splitlines() if not l.lstrip().startswith("--"))
     return q + (f"\nLIMIT {int(limite)}" if limite else "")
 
@@ -57,17 +58,58 @@ def a_dataframe(texto_csv: bytes) -> pd.DataFrame:
     return df
 
 
+def extraer_operativa(a, out: Path, registro: dict, bitacora: Path):
+    """Variables adicionales por flight_id (mismas cubetas que la muestra). Un Parquet por año."""
+    with psycopg.connect(application_name="bts_muestra_operativa") as con:
+        con.execute("SET statement_timeout = 0")
+        for anio in a.anios:
+            por_mil = C.POR_MIL_ENTRENAMIENTO if anio <= 2017 else C.POR_MIL_EVALUACION
+            destino = out / (f"prueba_operativa_{anio}.parquet" if a.limite else f"operativa_{anio}.parquet")
+            if destino.exists() and not a.limite:
+                print(f"{anio}: ya existe {destino.name}, se salta")
+                continue
+            t0 = time.time()
+            buf = io.BytesIO()
+            with con.cursor() as cur:
+                q = consulta(anio, por_mil, a.limite, SQL_OPERATIVA)
+                with cur.copy(f"COPY ({q}) TO STDOUT WITH (FORMAT csv, HEADER true)") as cp:
+                    for bloque in cp:
+                        buf.write(bloque)
+            df = pd.read_csv(io.BytesIO(buf.getvalue()))
+            df = df.astype({"flight_id": "int64", "salidas_prog_origen_hora": "int32",
+                            "llegadas_prog_destino_hora": "int32", "tramo_del_dia": "float32",
+                            "escala_prog_min": "float32", "retraso_salida_tramo_anterior": "float32"})
+            temporal = destino.with_suffix(".parquet.tmp")
+            df.to_parquet(temporal, index=False)
+            temporal.replace(destino)
+            seg = time.time() - t0
+            if not a.limite:
+                registro.setdefault("operativa", {})[str(anio)] = {
+                    "filas": len(df), "segundos": round(seg, 1),
+                    "pct_con_tramo_anterior": round(100 * df.retraso_salida_tramo_anterior.notna().mean(), 2)}
+                registro["consulta_operativa"] = "modelos/muestra_operativa.sql"
+                bitacora.write_text(json.dumps(registro, indent=2, ensure_ascii=False), encoding="utf-8")
+            print(f"{anio}: {len(df):,} filas en {seg:.0f} s -> {destino.name}; con tramo anterior "
+                  f"{100 * df.retraso_salida_tramo_anterior.notna().mean():.1f} %")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--salida", default="data/modelos")
     ap.add_argument("--anios", type=int, nargs="+", default=list(range(2010, 2021)))
     ap.add_argument("--limite", type=int, help="solo para probar la conexión y la consulta")
+    ap.add_argument("--operativa", action="store_true",
+                    help="extrae las variables de congestión y rotación del avión (muestra_operativa.sql) "
+                         "-> operativa_AAAA.parquet, para los mismos vuelos de la muestra")
     a = ap.parse_args()
     out = Path(a.salida)
     out.mkdir(parents=True, exist_ok=True)
     bitacora = out / "extraccion.json"
     registro = json.loads(bitacora.read_text()) if bitacora.exists() else {"anios": {}}
     registro["consulta"] = "modelos/muestra.sql"
+    if a.operativa:
+        extraer_operativa(a, out, registro, bitacora)
+        return
 
     def guardar_bitacora():
         # Se escribe después de cada año: si la extracción se corta, lo ya bajado queda registrado.

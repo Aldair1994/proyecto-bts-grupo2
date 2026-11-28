@@ -5,8 +5,8 @@ Cada consulta tiene arriba su pregunta, universo y KPI. Las definiciones están 
 
 **Estado (2026-11-28):** el contenido con cifras reales de las secciones 2, 4 y 5 a 9 está en
 `04_hallazgos.md`; la coherencia con los marts del dashboard, en `05_conciliacion_marts.md`.
-Figuras F01-F16 en `figuras/` (ver `figuras/README.md`). Correlaciones (2.11) y modelos (5.8): código listo
-en `modelos/` (falta extraer la muestra del servidor y correrlo). Pendiente: 3 (análisis de visualización, con el dashboard).
+Figuras F01-F16 en `figuras/` (ver `figuras/README.md`). Correlaciones (2.11) y modelos (5.8): redactados en
+`04_hallazgos.md` con los resultados de `modelos/resultados/` (corrida del 2026-11-28). Pendiente: 3 (análisis de visualización, con el dashboard).
 
 ## Avisos obligatorios (deben aparecer en el informe)
 
