@@ -225,7 +225,7 @@ Los lineamientos del capítulo 5 son la propuesta del Data Administrator; esto e
 | `es_evento` y `evento_id` en `dim_fecha` | Pendiente | `docs/eventos_externos.csv` ya existe; falta cargarlo a `ref` y unirlo a la dimensión |
 | Orquestación con Airflow | No se usó | Los scripts por fase con bitácora e idempotencia cumplen la función a esta escala |
 | Llave de aerolínea por identificador numérico (`DOT_ID`) | Distinto | `dim_airline` se une por el código `Reporting_Airline`; OH reúne a Comair (2010) y PSA (2018-2020) en una fila. Siguiente paso: usar `DOT_ID_Reporting_Airline` como llave, que distingue a las dos empresas, y reconstruir la tabla de hechos |
-| Clima externo para la pregunta 25 | Mejora futura | El Data Analyst mostró que sin clima no se puede predecir la cancelación; las coordenadas ya permiten cruzar con estaciones de NOAA |
+| Clima externo para las preguntas 24 y 25 | Hecho en los modelos | El Data Analyst unió el clima diario observado de NOAA GHCN-Daily a los modelos, con la estación más cercana a cada aeropuerto según `airport_coords.csv` (capítulo 7). No se cargó a la base ni al dashboard. Siguiente paso: una tabla `ref.clima_diario` unida a la tabla de hechos por aeropuerto y fecha |
 
 ## 9. Manual técnico
 
