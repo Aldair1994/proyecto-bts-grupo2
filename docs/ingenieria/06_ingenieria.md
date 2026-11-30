@@ -77,7 +77,8 @@ Las reglas están en `sql/build/20_fact_flights.sql` y siguen las definiciones d
 | OurAirports (dominio público) | Latitud y longitud de los 394 aeropuertos | 391 por código IATA; 3 resueltos a mano: PBI (que hoy figura como DJT), PFN (cerrado en 2010) e ISN (cerrado en 2019) |
 | `timezonefinder` (zonas IANA) | Zona horaria de cada aeropuerto | Calculada desde las coordenadas; por ejemplo America/Phoenix, que no cambia de horario en verano |
 
-- Las uniones con los vuelos usan los identificadores numéricos de BTS (`AirportID`, `DOT_ID`), no los códigos de texto, porque un código IATA se puede reasignar con los años (capítulo 5.3).
+- **Aeropuertos**: se unen por el identificador numérico de BTS (`AirportID`), no por el código IATA, porque un código se puede reasignar con los años (capítulo 5.3).
+- **Aerolíneas**: se unen por el código de texto `Reporting_Airline`, no por `DOT_ID`. Por eso un código reutilizado queda en una sola fila de `dim_airline`: OH junta a Comair (2010) y a PSA Airlines (2018-2020). El catálogo lo advierte y los análisis por aerolínea no deben comparar un periodo con el otro (ver 6.8).
 
 ### 3.6 Conciliación y validación
 
@@ -223,6 +224,7 @@ Los lineamientos del capítulo 5 son la propuesta del Data Administrator; esto e
 | Tabla de cuarentena por regla R01 a R13 | Pendiente | Las reglas se verifican después de la carga con `sql/quality/checks.sql` y todas pasaron |
 | `es_evento` y `evento_id` en `dim_fecha` | Pendiente | `docs/eventos_externos.csv` ya existe; falta cargarlo a `ref` y unirlo a la dimensión |
 | Orquestación con Airflow | No se usó | Los scripts por fase con bitácora e idempotencia cumplen la función a esta escala |
+| Llave de aerolínea por identificador numérico (`DOT_ID`) | Distinto | `dim_airline` se une por el código `Reporting_Airline`; OH reúne a Comair (2010) y PSA (2018-2020) en una fila. Siguiente paso: usar `DOT_ID_Reporting_Airline` como llave, que distingue a las dos empresas, y reconstruir la tabla de hechos |
 | Clima externo para la pregunta 25 | Mejora futura | El Data Analyst mostró que sin clima no se puede predecir la cancelación; las coordenadas ya permiten cruzar con estaciones de NOAA |
 
 ## 9. Manual técnico
