@@ -17,16 +17,15 @@
 --   Virgin America VX->AS. Al comparar 2010 vs 2020 las cifras no son del mismo conjunto de
 --   aerolíneas. Los regionales (SkyWest, Envoy, etc.) se rankean APARTE de las troncales.
 --
--- TIPO DE AEROLÍNEA: las consultas usan la CTE temporal `tipo_aerolinea` (lista VALUES).
---   -- TODO: reemplazar por dw.dim_airline.tipo cuando exista
---   Códigos DUDOSOS (verificar contra L_UNIQUE_CARRIERS / catalogo_aerolineas.csv):
---     * Clasificación discutible: AS (Alaska: ¿tradicional?), B6 (JetBlue: ¿bajo costo o híbrido?),
---       HA (Hawaiian), VX (Virgin America: ¿bajo costo o premium?), F9 (ultra bajo costo desde ~2014).
---     * Código a confirmar en BTS: XE, CP, ZW, QX, AX, C5, G7, 9K, KS (regionales pequeños;
---       pueden no aparecer en la base o tener otro código).
+-- TIPO DE AEROLÍNEA: sale de dw.dim_airline.tipo_aerolinea (catálogo del Data Administrator,
+--   docs/catalogo_aerolineas.csv), en minúsculas: 'tradicional', 'bajo costo', 'regional'.
+--   Es la misma clasificación que usa el dashboard (mart). Notas:
+--     * Clasificación discutible: AS (Alaska), B6 (JetBlue: bajo costo o híbrido), HA (Hawaiian),
+--       VX (Virgin America), F9 (ultra bajo costo desde ~2014), WN (Southwest); ver la columna
+--       `nota` del catálogo.
 --     * OH fue Comair (hasta 2012) y luego PSA; MQ fue American Eagle y luego Envoy (2014);
 --       EV = ExpressJet (absorbió a Atlantic Southeast): todos regionales, pero cambian de nombre.
---     * Códigos que no estén en la lista salen como 'sin clasificar'.
+--     * Una aerolínea que no esté en el catálogo sale como 'sin clasificar'.
 -- =====================================================================
 
 
@@ -35,18 +34,8 @@
 --   retraso) y programados (cancelación). Mínimo de volumen: params.min_operados vuelos operados
 --   (evita rankear aerolíneas con muy pocos vuelos). Ajustar a gusto.
 -- KPI: pct_a_tiempo_sobre_operados (KPI-1), pct_cancelados_sobre_programados (KPI-3).
-WITH params AS (SELECT 5000 AS min_operados),
-tipo_aerolinea (codigo, tipo) AS (  -- TODO: reemplazar por dw.dim_airline.tipo cuando exista
-    VALUES ('AA','tradicional'),('AS','tradicional'),('CO','tradicional'),('DL','tradicional'),
-           ('HA','tradicional'),('UA','tradicional'),('US','tradicional'),
-           ('B6','bajo costo'),('F9','bajo costo'),('FL','bajo costo'),('G4','bajo costo'),
-           ('NK','bajo costo'),('VX','bajo costo'),('WN','bajo costo'),
-           ('9E','regional'),('EV','regional'),('MQ','regional'),('OH','regional'),('OO','regional'),
-           ('YV','regional'),('YX','regional'),('XE','regional'),('CP','regional'),('ZW','regional'),
-           ('QX','regional'),('AX','regional'),('C5','regional'),('G7','regional'),('9K','regional'),
-           ('KS','regional')
-)
-SELECT coalesce(t.tipo, 'sin clasificar') AS tipo,
+WITH params AS (SELECT 5000 AS min_operados)
+SELECT coalesce(lower(a.tipo_aerolinea), 'sin clasificar') AS tipo,
        a.codigo, a.nombre,
        count(*)                                                        AS vuelos_programados,
        count(*) FILTER (WHERE NOT f.cancelado AND NOT f.desviado)      AS vuelos_operados,
@@ -59,15 +48,14 @@ SELECT coalesce(t.tipo, 'sin clasificar') AS tipo,
        round((percentile_cont(0.5) WITHIN GROUP (ORDER BY f.retraso_llegada)
               FILTER (WHERE NOT f.cancelado AND NOT f.desviado))::numeric, 1) AS mediana_retraso_llegada_min,
        round(avg(f.retraso_total) FILTER (WHERE NOT f.cancelado AND NOT f.desviado)::numeric, 1) AS retraso_total_promedio_min_sobre_operados,
-       rank() OVER (PARTITION BY coalesce(t.tipo, 'sin clasificar')
+       rank() OVER (PARTITION BY coalesce(lower(a.tipo_aerolinea), 'sin clasificar')
                     ORDER BY 100.0 * count(*) FILTER (WHERE f.estado_vuelo = 'A tiempo')
                              / NULLIF(count(*) FILTER (WHERE NOT f.cancelado AND NOT f.desviado), 0) DESC) AS posicion_dentro_del_tipo
 FROM dw.fact_flights f
 JOIN dw.dim_airline a USING (airline_id)
-LEFT JOIN tipo_aerolinea t ON t.codigo = a.codigo
 CROSS JOIN params p
 WHERE f.fecha_id BETWEEN 20100101 AND 20201231
-GROUP BY t.tipo, a.codigo, a.nombre, p.min_operados
+GROUP BY a.tipo_aerolinea, a.codigo, a.nombre, p.min_operados
 HAVING count(*) FILTER (WHERE NOT f.cancelado AND NOT f.desviado) >= p.min_operados
 ORDER BY 1, posicion_dentro_del_tipo;
 

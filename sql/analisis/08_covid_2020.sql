@@ -90,19 +90,9 @@ ORDER BY s20.semana_iso;
 
 -- 8.4 Por aerolínea: mar-dic 2019 vs. mar-dic 2020 (con tipo)
 -- Pregunta: ¿quién resistió mejor? Universo: operados y programados de mar-dic de cada año.
--- Mínimo: 1000 programados por aerolínea en cada año. Tipo = lista temporal.
-WITH tipo_aerolinea (codigo, tipo) AS (  -- TODO: reemplazar por dw.dim_airline.tipo cuando exista
-    VALUES ('AA','tradicional'),('AS','tradicional'),('CO','tradicional'),('DL','tradicional'),
-           ('HA','tradicional'),('UA','tradicional'),('US','tradicional'),
-           ('B6','bajo costo'),('F9','bajo costo'),('FL','bajo costo'),('G4','bajo costo'),
-           ('NK','bajo costo'),('VX','bajo costo'),('WN','bajo costo'),
-           ('9E','regional'),('EV','regional'),('MQ','regional'),('OH','regional'),('OO','regional'),
-           ('YV','regional'),('YX','regional'),('XE','regional'),('CP','regional'),('ZW','regional'),
-           ('QX','regional'),('AX','regional'),('C5','regional'),('G7','regional'),('9K','regional'),
-           ('KS','regional')
-),
-base AS (
-    SELECT a.codigo, f.fecha_id / 10000 AS anio,
+-- Mínimo: 1000 programados por aerolínea en cada año. Tipo = dw.dim_airline.tipo_aerolinea.
+WITH base AS (
+    SELECT a.codigo, lower(a.tipo_aerolinea) AS tipo, f.fecha_id / 10000 AS anio,
            count(*) AS programados,
            count(*) FILTER (WHERE f.cancelado) AS cancelados,
            count(*) FILTER (WHERE NOT f.cancelado AND NOT f.desviado) AS operados,
@@ -111,9 +101,9 @@ base AS (
     JOIN dw.dim_airline a USING (airline_id)
     WHERE f.fecha_id BETWEEN 20190301 AND 20191231
        OR f.fecha_id BETWEEN 20200301 AND 20201231
-    GROUP BY a.codigo, f.fecha_id / 10000
+    GROUP BY a.codigo, a.tipo_aerolinea, f.fecha_id / 10000
 )
-SELECT coalesce(t.tipo, 'sin clasificar') AS tipo, b19.codigo,
+SELECT coalesce(b19.tipo, 'sin clasificar') AS tipo, b19.codigo,
        b19.programados AS vuelos_programados_mar_dic_2019,
        b20.programados AS vuelos_programados_mar_dic_2020,
        round(100.0 * (b20.programados - b19.programados) / NULLIF(b19.programados, 0), 1) AS variacion_vuelos_pct,
@@ -123,7 +113,6 @@ SELECT coalesce(t.tipo, 'sin clasificar') AS tipo, b19.codigo,
        round(100.0 * b20.a_tiempo / NULLIF(b20.operados, 0), 2)      AS pct_a_tiempo_sobre_operados_2020
 FROM base b19
 JOIN base b20 ON b20.codigo = b19.codigo AND b20.anio = 2020
-LEFT JOIN tipo_aerolinea t ON t.codigo = b19.codigo
 WHERE b19.anio = 2019
   AND b19.programados >= 1000 AND b20.programados >= 1000
 ORDER BY 1, variacion_vuelos_pct;

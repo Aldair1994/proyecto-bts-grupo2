@@ -49,27 +49,16 @@ ORDER BY 1, cancelados DESC;
 
 -- 6.3 Tasa de cancelación por aerolínea (con tipo)
 -- Pregunta: ¿qué aerolíneas cancelan más? Universo: programados de la aerolínea. Mínimo: 5000 programados.
--- Tipo: lista temporal (ver 02_puntualidad_aerolineas.sql para los códigos dudosos).
-WITH tipo_aerolinea (codigo, tipo) AS (  -- TODO: reemplazar por dw.dim_airline.tipo cuando exista
-    VALUES ('AA','tradicional'),('AS','tradicional'),('CO','tradicional'),('DL','tradicional'),
-           ('HA','tradicional'),('UA','tradicional'),('US','tradicional'),
-           ('B6','bajo costo'),('F9','bajo costo'),('FL','bajo costo'),('G4','bajo costo'),
-           ('NK','bajo costo'),('VX','bajo costo'),('WN','bajo costo'),
-           ('9E','regional'),('EV','regional'),('MQ','regional'),('OH','regional'),('OO','regional'),
-           ('YV','regional'),('YX','regional'),('XE','regional'),('CP','regional'),('ZW','regional'),
-           ('QX','regional'),('AX','regional'),('C5','regional'),('G7','regional'),('9K','regional'),
-           ('KS','regional')
-)
-SELECT coalesce(t.tipo, 'sin clasificar') AS tipo, a.codigo,
+-- Tipo: dw.dim_airline.tipo_aerolinea (ver notas en 02_puntualidad_aerolineas.sql).
+SELECT coalesce(lower(a.tipo_aerolinea), 'sin clasificar') AS tipo, a.codigo,
        count(*) AS vuelos_programados,
        count(*) FILTER (WHERE f.cancelado) AS cancelados,
        round(100.0 * count(*) FILTER (WHERE f.cancelado) / NULLIF(count(*), 0), 2) AS pct_cancelados_sobre_programados,
        round(100.0 * count(*) FILTER (WHERE f.cancelacion_id = 'B') / NULLIF(count(*) FILTER (WHERE f.cancelado), 0), 2) AS pct_clima_sobre_cancelados
 FROM dw.fact_flights f
 JOIN dw.dim_airline a USING (airline_id)
-LEFT JOIN tipo_aerolinea t ON t.codigo = a.codigo
 WHERE f.fecha_id BETWEEN 20100101 AND 20201231
-GROUP BY t.tipo, a.codigo
+GROUP BY a.tipo_aerolinea, a.codigo
 HAVING count(*) >= 5000
 ORDER BY 1, pct_cancelados_sobre_programados DESC;
 

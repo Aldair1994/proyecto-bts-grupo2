@@ -49,7 +49,7 @@ Sobre operados, la puntualidad del periodo es **81.70 %**; sin 2020 (2010-01 a 2
 
 ### 2.5 Aerolíneas [1.12, 2.1]
 
-22 códigos de aerolínea. Los volúmenes más grandes: Southwest (13.3 M), Delta (9.0 M), American (7.7 M), SkyWest (7.2 M), United (5.4 M). Clasificación por tipo (CTE de las consultas) **idéntica** a `dim_airline.tipo` del mart (22 de 22).
+22 códigos de aerolínea. Los volúmenes más grandes: Southwest (13.3 M), Delta (9.0 M), American (7.7 M), SkyWest (7.2 M), United (5.4 M). Clasificación por tipo tomada de `dw.dim_airline.tipo_aerolinea`, la misma del mart (22 de 22).
 
 ### 2.6 Aeropuertos y rutas [3.3, 3.7]
 

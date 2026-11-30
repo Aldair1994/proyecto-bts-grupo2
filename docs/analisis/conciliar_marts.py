@@ -91,7 +91,7 @@ def main(carpeta: str) -> int:
     tipos_mart = pm.groupby("aerolinea_codigo").tipo_aerolinea.first().str.lower()
     coinciden = (q.tipo == tipos_mart.reindex(q.index))
     filas.append({
-        "revision": "tipo de aerolínea: CTE de 02 vs dim_airline.tipo del mart",
+        "revision": "tipo de aerolínea: consulta 2.1 vs dim_airline.tipo del mart",
         "comparados": int(len(q)), "sin_pareja": int(tipos_mart.reindex(q.index).isna().sum()),
         "dif_max": f"{int((~coinciden).sum())} distintos",
         "peor_caso": ", ".join(f"{c}: {q.tipo[c]} vs {tipos_mart.get(c)}" for c in q.index[~coinciden]),

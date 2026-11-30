@@ -41,7 +41,7 @@ longitud de los 394 aeropuertos.
 | 23 | 2.1 vuelos operados por aerolínea | 22 | 0 | 0.0000 vuelos | OK |  |
 | 24 | 2.1 % a tiempo sobre operados por aerolínea | 22 | 0 | 0.0050 pp | OK |  |
 | 25 | 2.1 % cancelados sobre programados por aerolínea | 22 | 0 | 0.0048 pp | OK |  |
-| 26 | tipo de aerolínea: CTE de 02 vs dim_airline.tipo del mart | 22 | 0 | 0 distintos | OK |  |
+| 26 | tipo de aerolínea: consulta 2.1 vs dim_airline.tipo del mart | 22 | 0 | 0 distintos | OK |  |
 | 27 | 2.2 % a tiempo por aerolínea y año | 169 | 0 | 0.0050 pp | OK |  |
 | 28 | 2.2 % cancelados por aerolínea y año | 169 | 0 | 0.0050 pp | OK |  |
 | 29 | 2.4 % sin_retraso_0min por aerolínea | 22 | 0 | 0.0048 pp | OK |  |
