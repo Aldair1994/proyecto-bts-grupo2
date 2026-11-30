@@ -384,7 +384,7 @@ Las metas son **propuestas del Data Analyst, por validar con el equipo** (detall
 ## 9. Limitaciones
 
 - Las coordenadas y la zona horaria de los aeropuertos se cargaron el 2026-11-29 (Q16), después de la corrida de referencia: el mapa por aeropuerto usa el archivo `data/lookups/airport_coords.csv`. Las horas siguen en hora local de cada aeropuerto; no se convirtieron a una zona común.
-- `retraso_clima` subestima el clima. El clima externo (NOAA) se usó solo en los modelos, como resumen diario **observado** por aeropuerto: mide un techo, no un pronóstico; no se cargó a la base ni al dashboard. En 22 de los 393 aeropuertos con estación, la estación queda a más de 15 km (máximo 49.8 km), por lo que su clima es una aproximación; son aeropuertos pequeños (0.23 % de los vuelos de la muestra salen de ellos). Dillingham (Alaska) no tiene estación con datos.
+- `retraso_clima` subestima el clima. El clima externo (NOAA) se usó solo en los modelos, como resumen diario **observado** por aeropuerto: mide un techo, no un pronóstico; no se cargó a la base ni al dashboard. En 22 de los 393 aeropuertos con estación, la estación queda a más de 15 km (máximo 49.8 km), por lo que su clima es una aproximación; en 6 supera los 30 km: Wrangell WRG (49.8), Mammoth Lakes MMH (44.1), Escanaba ESC (43.4), Tokeen TKI (42.5), Ponce PSE (34.3) y Eagle EGE (32.7), varios en montaña o en islas, donde el clima cambia en poca distancia. Son aeropuertos pequeños (0.23 % de los vuelos de la muestra salen de ellos). Dillingham (Alaska) no tiene estación con datos.
 - Cambios en las aerolíneas que reportan a BTS (salto de 2018, años faltantes de regionales).
 - Códigos de cancelación de 2020 (D) no reflejan la causa real.
 - `periodo_covid` desde 2020-03-01 es un supuesto.
