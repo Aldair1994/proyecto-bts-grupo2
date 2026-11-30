@@ -103,7 +103,7 @@ Clasificar si un vuelo **llegará con retraso de 15 min o más** (variable objet
 |---|---|---|
 | R1 | Informe de calidad: cobertura por año y mes, nulos, valores inválidos, coherencia de estados, duplicados | `01_calidad.sql` |
 | R2 | KPI de puntualidad por aerolínea (dashboard) con filtros de fecha y aerolínea | `02_puntualidad_aerolineas.sql` (2.1, 2.3) |
-| R3 | Mapa geográfico por aeropuerto (con filtros de fecha y aeropuerto) | `03_aeropuertos.sql` (3.4; 3.5 si faltan coordenadas) |
+| R3 | Mapa geográfico por aeropuerto (con filtros de fecha y aeropuerto) | `03_aeropuertos.sql` (3.4 por aeropuerto; 3.5 por estado) |
 | R4 | Distribución de retrasos (histograma y categorías) | `07_programado_vs_real.sql` (7.5, 7.6) |
 | R5 | Comparación programado vs. real (duración y horas) | `07_programado_vs_real.sql` (7.1 a 7.4) |
 | R6 | Ranking de aerolíneas y de aeropuertos, con mínimo de volumen y regionales separados | `02` (2.1) y `03` (3.1 a 3.3) |
@@ -121,12 +121,12 @@ Clasificar si un vuelo **llegará con retraso de 15 min o más** (variable objet
 2. **Fuga de información**: no usar `retraso_salida` (DepDelay), `hora_salida_real` (DepTime), `taxi_out` (TaxiOut), WheelsOff ni nada que se conozca al despegar o después.
 3. **Porcentajes**: cada uno dice su universo (denominador). Puntualidad sobre operados; cancelación sobre programados; causas solo sobre vuelos con retraso de llegada >= 15 min.
 4. **COVID**: `periodo_covid = true` desde 2020-03-01 (supuesto). 2020 se trata aparte en tendencias; en el modelo se discute el sesgo.
-5. **Coordenadas**: `dim_airport.latitud/longitud` pueden ser NULL. Las consultas del mapa funcionan igual (devuelven NULL y marcan `sin_coordenadas`); la consulta 3.6 mide cuántos vuelos quedarían fuera del mapa. Pendiente: cargar las coordenadas.
+5. **Coordenadas**: cargadas el 2026-11-29 para los 394 aeropuertos (`data/lookups/airport_coords.csv`, OurAirports). Las consultas del mapa siguen tolerando NULL (marcan `sin_coordenadas`) y la consulta 3.6 mide cuántos vuelos quedarían fuera del mapa: hoy, ninguno.
 6. **Tipo de aerolínea**: mientras no exista `dw.dim_airline.tipo` (viene de `docs/catalogo_aerolineas.csv`, de Andoni), las consultas usan una CTE temporal con `-- TODO: reemplazar por dw.dim_airline.tipo cuando exista`. Códigos dudosos en el encabezado de `02_puntualidad_aerolineas.sql` (clasificación discutible de AS, B6, HA, VX, F9; códigos regionales XE, CP, ZW, QX, AX, C5, G7, 9K, KS por confirmar).
 7. **Cobertura de aerolíneas**: Spirit (NK) solo desde 2015; Allegiant (G4) y Republic (YX) desde 2018. Fusiones: Continental CO a UA, AirTran FL a WN, US Airways US a AA, Virgin America VX a AS. Avisarlo siempre que se compare 2010 vs. 2020 (la consulta 02/2.5 compara solo aerolíneas presentes en ambos años). Regionales (SkyWest OO, Envoy MQ, ExpressJet EV, Endeavor 9E, PSA OH, Mesa YV, Republic YX, etc.) se rankean aparte.
 8. **"A tiempo"** sigue el criterio BTS (< 15 min). Hay vuelos operados con `retraso_llegada` nulo que la regla de `20_fact_flights.sql` clasifica como 'A tiempo'; se miden en `01_calidad.sql` (1.5 y 1.9) y deben ser ~0.
    **No confundir:** `categoria_retraso = 'Sin retraso'` significa <= 0 min (no < 15) y no equivale a `estado_vuelo = 'A tiempo'`. Se usa en 02/2.4 y 07/7.6 con alias propio. Resuelto el 2026-11-27: Data Engineering la renombró (antes 'A tiempo') en `20_fact_flights.sql` y en la base con `sql/maintenance/renombrar_categoria_sin_retraso.sql` (42.2 M vuelos).
-9. Las horas (`hora_salida_prog`, etc.) son hora local de cada aeropuerto; la estandarización de zona horaria depende de `dim_airport.zona_horaria` (puede ser NULL).
+9. Las horas (`hora_salida_prog`, etc.) son hora local de cada aeropuerto; la estandarización de zona horaria es posible con `dim_airport.zona_horaria` (cargada el 2026-11-29 para los 394 aeropuertos), pero no se aplicó en las consultas.
 10. `retraso_clima` solo mide el WeatherDelay de BTS (subestima el efecto total del clima).
 
 ## 4. Aviso para comparaciones entre años

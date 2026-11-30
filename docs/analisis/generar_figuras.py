@@ -1,10 +1,11 @@
 #!/usr/bin/env python
-"""Genera las figuras F01-F16 del informe CRISP-DM (BTS 2010-2020).
+"""Genera las figuras F01-F17 del informe CRISP-DM (BTS 2010-2020).
 
 Uso (desde la raiz del repo):
     .venv/bin/python docs/analisis/generar_figuras.py sql/analisis/resultados/20261127_completo
 
-Entradas: CSV de resultados (sql/analisis/resultados/...) y docs/mart_serie_diaria.csv.
+Entradas: CSV de resultados (sql/analisis/resultados/...), docs/mart_serie_diaria.csv y
+data/lookups/airport_coords.csv (coordenadas del mapa F17).
 Salida: PNG en docs/analisis/figuras/. Una funcion por figura.
 Convenciones: % a tiempo = llegada con < 15 min de retraso, sobre vuelos operados;
 % cancelados sobre programados. COVID = franja sombreada desde 2020-03-01.
@@ -26,6 +27,7 @@ from matplotlib.patches import Patch, Rectangle
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "analisis" / "figuras"
 MART_DIARIA = ROOT / "docs" / "mart_serie_diaria.csv"
+COORDS = ROOT / "data" / "lookups" / "airport_coords.csv"
 DPI = 170
 FUENTE = "Fuente: BTS, cálculo propio"
 
@@ -455,6 +457,95 @@ def f13_mapa_estados(res):
     guardar(fig, "F13_mapa_estados_salidas_retrasadas.png",
             "Mapa de cuadros (posición aproximada). Gris: DC (sus aeropuertos figuran en VA) y DE (menos de 5,000 operados, mínimo de la consulta 3.5). TT: territorios del Pacífico (Guam, Saipán) en la fuente.")
 
+# Recuadros del mapa F17: (lon_min, lon_max, lat_min, lat_max) y posicion del eje en la figura.
+_MAPA_PRINCIPAL = (-126.0, -65.5, 23.5, 50.0)
+_MAPA_RECUADROS = [
+    ("Alaska", (-180.0, -129.0, 50.5, 72.5), [0.035, 0.135, 0.20, 0.20]),
+    ("Hawái", (-160.5, -154.3, 18.5, 22.8), [0.25, 0.135, 0.13, 0.12]),
+    ("Puerto Rico e Islas Vírgenes", (-67.8, -64.2, 17.3, 19.0), [0.79, 0.135, 0.17, 0.11]),
+]
+# Aeropuertos grandes citados en 5.1 (peores y mejores) y desplazamiento de su etiqueta en puntos.
+_MAPA_ETIQUETAS = {
+    "MDW": (14, -16), "ORD": (-22, 12), "EWR": (-34, -3), "DAL": (12, -14), "SFO": (-30, -3), "ATL": (16, -12),
+    "SLC": (12, 8), "SEA": (14, 6), "MSP": (14, 8), "DCA": (-24, -16), "DTW": (12, 10), "DEN": (16, 8),
+}
+
+
+def f17_mapa_aeropuertos(res):
+    d = leer(res, "03_aeropuertos_3.4")
+    # La corrida de referencia es anterior a la carga de coordenadas: se completan desde el lookup versionado.
+    c = pd.read_csv(COORDS).set_index("iata_code")
+    d["latitud"] = d["latitud"].fillna(d["codigo_iata"].map(c["latitude"]))
+    d["longitud"] = d["longitud"].fillna(d["codigo_iata"].map(c["longitude"]))
+    sin = int(d["latitud"].isna().sum())
+    d = d.dropna(subset=["latitud", "longitud"]).sort_values("vuelos_operados", ascending=False)
+    col = "pct_salida_retrasada_15_sobre_operados"
+    vmin, vmax = 8.0, 26.0
+    norm = plt.Normalize(vmin, vmax, clip=True)
+    vol_max = d["vuelos_operados"].max()
+
+    def area(v):
+        return 9 + 900 * np.asarray(v, dtype=float) / vol_max
+
+    def pintar(ax, caja):
+        x0, x1, y0, y1 = caja
+        q = d[d.longitud.between(x0, x1) & d.latitud.between(y0, y1)]
+        ax.scatter(q.longitud, q.latitud, s=area(q.vuelos_operados), c=q[col], cmap=SEQ_CMAP, norm=norm,
+                   edgecolors="#7a7a7a", linewidths=0.45, zorder=3)
+        ax.set_xlim(x0, x1)
+        ax.set_ylim(y0, y1)
+        ax.set_aspect(1 / np.cos(np.radians((y0 + y1) / 2)))
+        ax.grid(False)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        return q
+
+    fig = plt.figure(figsize=(10, 7.4))
+    ax = fig.add_axes([0.02, 0.21, 0.96, 0.67])
+    q = pintar(ax, _MAPA_PRINCIPAL)
+    n_pintados = len(q)
+    for s_ in ax.spines.values():
+        s_.set_visible(False)
+    por_codigo = q.set_index("codigo_iata")
+    for cod, (dx, dy) in _MAPA_ETIQUETAS.items():
+        if cod in por_codigo.index:
+            r = por_codigo.loc[cod]
+            ax.annotate(f"{cod} {r[col]:.1f}", (r.longitud, r.latitud), xytext=(dx, dy), textcoords="offset points",
+                        fontsize=8.5, color=INK, ha="left" if dx >= 0 else "right", va="center", zorder=5,
+                        bbox=dict(boxstyle="square,pad=0.12", fc="white", ec="none", alpha=0.8),
+                        arrowprops=dict(arrowstyle="-", color="#888888", lw=0.6, shrinkA=0, shrinkB=2))
+    for nombre, caja, pos in _MAPA_RECUADROS:
+        a = fig.add_axes(pos)
+        n_pintados += len(pintar(a, caja))
+        for s_ in a.spines.values():
+            s_.set_visible(True)
+            s_.set_color("#bbbbbb")
+        a.set_title(nombre, fontsize=8, color=INK2, loc="left", pad=3)
+
+    cax = fig.add_axes([0.44, 0.115, 0.30, 0.018])
+    cb = fig.colorbar(plt.cm.ScalarMappable(cmap=SEQ_CMAP, norm=norm), cax=cax, orientation="horizontal",
+                      extend="both", ticks=[8, 12, 16, 20, 24])
+    cb.set_label("% de salidas retrasadas >= 15 min", fontsize=8.5)
+    cb.outline.set_visible(False)
+    cb.ax.tick_params(labelsize=8)
+    lax = fig.add_axes([0.44, 0.165, 0.30, 0.07])
+    lax.axis("off")
+    lax.set_xlim(0, 3)
+    lax.set_ylim(0, 1)
+    for i, v in enumerate([100_000, 1_000_000, 4_000_000]):
+        lax.scatter(i + 0.25, 0.5, s=area(v), color="white", edgecolors="#7a7a7a", linewidths=0.8)
+        lax.text(i + 0.5, 0.5, {100_000: "100 mil", 1_000_000: "1 millón", 4_000_000: "4 millones"}[v],
+                 va="center", fontsize=8, color=INK2)
+    lax.text(0, 1.05, "Tamaño: vuelos operados 2010-2020", fontsize=8.5, color=INK2, va="bottom")
+
+    titulos(fig, "Salidas retrasadas por aeropuerto de origen",
+            "% de salidas con retraso >= 15 min sobre vuelos operados, 2010-2020. Más oscuro = más retrasos; "
+            "etiqueta: código y %")
+    pie = (f"{n_pintados} de {len(d) + sin} aeropuertos con al menos 1,000 vuelos operados (consulta 3.4); "
+           f"fuera del mapa: {len(d) + sin - n_pintados} (Guam"
+           + (f" y {sin} sin coordenadas" if sin else "") + ").\nColor acotado a 8-26 %. Coordenadas: OurAirports (data/lookups/airport_coords.csv).")
+    guardar(fig, "F17_mapa_aeropuertos_salidas_retrasadas.png", pie)
+
 
 def f14_covid_semanal(res):
     d = leer(res, "08_covid_2020_8.3")
@@ -526,7 +617,7 @@ def f16_clima_mes(res):
 FIGURAS = [f01_vuelos_mes, f02_pct_a_tiempo_mes, f03_estados_por_anio, f04_hist_retraso, f05_categorias_retraso,
            f06_por_hora, f07_mapa_calor, f08_mes_del_anio, f09_causas_retraso, f10_causas_cancelacion,
            f11_ranking_aerolineas_2019, f12_aeropuertos_top30, f13_mapa_estados, f14_covid_semanal,
-           f15_covid_franja, f16_clima_mes]
+           f15_covid_franja, f16_clima_mes, f17_mapa_aeropuertos]
 
 
 # Las anotaciones de texto de algunas figuras citan cifras de esta corrida (sql/analisis/resultados/).
