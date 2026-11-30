@@ -22,8 +22,10 @@ Secciones: `02` = `../02_esqueleto_informe.md`; `04` = `../04_hallazgos.md`.
 | `F14_covid_semanal.png` | Volumen semanal 2020 como % de 2019 y % cancelados 2020 (dos paneles; sin semana 53) | 08_covid_2020_8.3 | Volumen: programados 2020 / 2019; cancelados: programados | 02 §5.6; 04 §5.6 |
 | `F15_covid_puntualidad_franja.png` | % a tiempo mar-dic 2019 vs. 2020 por franja | 08_covid_2020_8.7 | Operados de marzo a diciembre | 02 §5.6; 04 §5.6 |
 | `F16_clima_por_mes.png` | Minutos de retraso por clima por vuelo operado según mes del año | 05_causas_retraso_clima_5.5 | Vuelos operados (no es %) | 02 §5.4; 04 §5.4 |
+| `F17_mapa_aeropuertos_salidas_retrasadas.png` | Mapa de puntos por aeropuerto de origen: color = % de salidas retrasadas >= 15 min, tamaño = vuelos operados; recuadros de Alaska, Hawái y Puerto Rico / Islas Vírgenes | 03_aeropuertos_3.4 + `data/lookups/airport_coords.csv` | Operados con origen en el aeropuerto (mínimo 1,000) | 02 §3 y §5.1; 04 §5.1 |
 
 Notas
 - F04: la primera cubeta agrupa los retrasos < -45 min y la última los >= 240 min (la consulta 7.5 trunca en -60 y 240).
 - F13: cuadrícula aproximada, sin geodependencias. DC y DE salen en gris (sin datos); TT es un código de la fuente.
 - F14 y F08 usan dos paneles (nunca eje doble) porque las dos medidas tienen distinta escala.
+- F17: sin mapa base (sin geodependencias); proyección plana con la latitud corregida. El color se acota a 8-26 % para que los aeropuertos pequeños extremos (p. ej. OTH 37 %) no aplanen la escala. Guam queda fuera. Las coordenadas se toman del lookup porque la corrida del 2026-11-27 es anterior a su carga.
