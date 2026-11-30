@@ -308,7 +308,7 @@ Se entrenaron cinco variantes según **cuándo** se hace la predicción y **con 
 - **Interpretación**: confirma con un modelo el hallazgo 5.4 ("avión tardío" es la primera causa, 40 % de los minutos): **el retraso se hereda a lo largo de la rotación del avión**. Son dos herramientas distintas: el modelo de itinerario sirve para planificar (qué rutas y horarios tienen más riesgo) y el operativo para avisar al pasajero y reasignar recursos el mismo día.
 - **Límite del modelo operativo**: no usa nada del propio vuelo, pero **no** se puede aplicar al comprar el boleto. Supone que el tramo anterior se identifica por la matrícula programada (si la aerolínea cambia de avión, la predicción pierde su base).
 
-**Clima externo (NOAA), preguntas 24 y 25.** A cada aeropuerto se le asignó la estación más cercana de la red GHCN-Daily de NOAA con datos de 2010 a 2020 (`modelos/descargar_clima.py`, `data/lookups/airport_estacion_clima.csv`): 393 de 394 aeropuertos tienen estación (mediana de 0.9 km; falta Dillingham, Alaska) y el 99.75 % de los vuelos de la muestra tiene dato de lluvia en el origen. Se une por aeropuerto y día de salida.
+**Clima externo (NOAA), preguntas 24 y 25.** A cada aeropuerto se le asignó la estación más cercana de la red GHCN-Daily de NOAA con datos de 2010 a 2020 (`modelos/descargar_clima.py`, `data/lookups/airport_estacion_clima.csv`; datos descargados el 2026-11-30): 393 de 394 aeropuertos tienen estación (mediana de 0.9 km; falta Dillingham, Alaska) y el 99.75 % de los vuelos de la muestra tiene dato de lluvia en el origen. Se une por aeropuerto y día de salida.
 
 | Pregunta (gradient boosting, prueba 2019) | Variante | Precisión | Recall | F1 | AUC-PR | AUC-ROC | Decil de más riesgo |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -384,7 +384,7 @@ Las metas son **propuestas del Data Analyst, por validar con el equipo** (detall
 ## 9. Limitaciones
 
 - Las coordenadas y la zona horaria de los aeropuertos se cargaron el 2026-11-29 (Q16), después de la corrida de referencia: el mapa por aeropuerto usa el archivo `data/lookups/airport_coords.csv`. Las horas siguen en hora local de cada aeropuerto; no se convirtieron a una zona común.
-- `retraso_clima` subestima el clima. El clima externo (NOAA) se usó solo en los modelos, como resumen diario **observado** por aeropuerto: mide un techo, no un pronóstico; no se cargó a la base ni al dashboard.
+- `retraso_clima` subestima el clima. El clima externo (NOAA) se usó solo en los modelos, como resumen diario **observado** por aeropuerto: mide un techo, no un pronóstico; no se cargó a la base ni al dashboard. En 22 de los 393 aeropuertos con estación, la estación queda a más de 15 km (máximo 49.8 km), por lo que su clima es una aproximación; son aeropuertos pequeños (0.23 % de los vuelos de la muestra salen de ellos). Dillingham (Alaska) no tiene estación con datos.
 - Cambios en las aerolíneas que reportan a BTS (salto de 2018, años faltantes de regionales).
 - Códigos de cancelación de 2020 (D) no reflejan la causa real.
 - `periodo_covid` desde 2020-03-01 es un supuesto.
