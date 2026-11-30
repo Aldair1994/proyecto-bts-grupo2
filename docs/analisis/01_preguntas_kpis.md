@@ -69,7 +69,7 @@ cancelan los vuelos para priorizar acciones.
 - **Universo**: participación de causas = solo operados con `retraso_llegada >= 15`. Clima por vuelo = todos los operados (nulo = 0), indicado en el alias.
 - **Valor actual** (2010-2020, ver `04_hallazgos.md` 5.4): avión tardío 39.95 %, aerolínea 31.23 %, NAS 24.06 %, clima 4.74 %, seguridad 0.14 % de los minutos de retraso (controlables: 71.2 %). Clima = 42-59 % de las cancelaciones por año (2010-2019). **Meta propuesta (por validar con el equipo)**: explicar al menos el **70 %** de los minutos de retraso con causas controlables por la aerolínea (aerolínea + avión tardío). **Estado: cumplida** (71.2 %).
 - **Consultas**: `05_causas_retraso_clima.sql` (5.1 a 5.9).
-- **Límite**: `retraso_clima` es solo el WeatherDelay de BTS; el clima también influye en NAS y en avión tardío (subestima el impacto total). Los datos climatológicos externos (3.3 del enunciado) son opcionales y no están cargados.
+- **Límite**: `retraso_clima` es solo el WeatherDelay de BTS; el clima también influye en NAS y en avión tardío (subestima el impacto total). Los datos climatológicos externos (3.3 del enunciado) se usaron en los modelos: clima diario de NOAA por aeropuerto (`modelos/descargar_clima.py`; `04_hallazgos.md` 5.8). No están en la base ni en el dashboard.
 
 ### Objetivo 5. Reducir la incertidumbre sobre cancelaciones y desvíos (pregunta 25)
 
@@ -78,7 +78,7 @@ cancelan los vuelos para priorizar acciones.
   2. ¿Se puede predecir qué vuelos se cancelarán con información disponible antes de la salida?
 - **KPI**: `pct_cancelados_sobre_programados` = cancelados / programados * 100 (KPI-3); `pct_desviados_sobre_programados` (KPI-8); en el modelo: precisión y recall de la clase "cancelado".
 - **Universo**: todos los vuelos programados (los cancelados no son "operados").
-- **Valor actual** (2010-2020, ver `04_hallazgos.md` 5.5): 1.94 % del periodo, 1.62 % antes de COVID, 5.99 % en 2020; desvío 0.23 %. **Meta propuesta (por validar con el equipo)**: (a) para alertar vuelo por vuelo: **recall >= 20 % con precisión >= 10 %**; (b) para ordenar el riesgo: que el 10 % de vuelos con mayor puntaje se cancele al menos **2 veces** el promedio. **Estado**: (a) **no cumplida** con datos de itinerario (recall 14.5 %, precisión 5.7 %; falta el clima); (b) **cumplida** (2.6 veces: 4.75 % frente a 1.81 %). Ver `04_hallazgos.md` 5.8.
+- **Valor actual** (2010-2020, ver `04_hallazgos.md` 5.5): 1.94 % del periodo, 1.62 % antes de COVID, 5.99 % en 2020; desvío 0.23 %. **Meta propuesta (por validar con el equipo)**: (a) para alertar vuelo por vuelo: **recall >= 20 % con precisión >= 10 %**; (b) para ordenar el riesgo: que el 10 % de vuelos con mayor puntaje se cancele al menos **2 veces** el promedio. **Estado**: (a) **no cumplida** con datos de itinerario (recall 14.5 %, precisión 5.7 %); con clima observado la precisión sube a 27.0 % pero el recall queda en 16.0 % con el umbral elegido (la curva muestra que a recall 20 % la precisión ronda 24 %); (b) **cumplida** (2.6 veces: 4.75 % frente a 1.81 %). Ver `04_hallazgos.md` 5.8.
 - **Consultas**: `06_cancelaciones.sql` (6.1 a 6.9); plan del modelo en `03_plan_modelos.md`.
 
 ### Objetivo 6. Cuantificar el efecto de COVID-19 en 2020

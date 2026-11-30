@@ -54,7 +54,14 @@ MAX_CATEGORIAS = 250     # HistGradientBoosting admite hasta 255 categorías por
 #               matrícula ausente delata la cancelación.
 CONGESTION = ["salidas_prog_origen_hora", "llegadas_prog_destino_hora"]
 ROTACION = ["tramo_del_dia", "escala_prog_min", "retraso_salida_tramo_anterior", "sin_tramo_anterior"]
-VARIANTES = {"itinerario": [], "congestion": CONGESTION, "operativa": CONGESTION + ROTACION}
+# Clima diario observado en el aeropuerto de origen y en el de destino (modelos/descargar_clima.py,
+# NOAA GHCN-Daily), del día de salida. Es clima OBSERVADO: al predecir no se conoce, solo su pronóstico.
+# Por eso estas variantes miden un TECHO (lo que aportaría un pronóstico perfecto), no un modelo usable tal cual.
+CLIMA_BASE = ["lluvia_mm", "nieve_mm", "nieve_suelo_mm", "tmax_c", "tmin_c", "viento_medio_ms",
+              "viento_max_ms", "niebla", "tormenta"]
+CLIMA = [f"{c}_origen" for c in CLIMA_BASE] + [f"{c}_destino" for c in CLIMA_BASE]
+VARIANTES = {"itinerario": [], "congestion": CONGESTION, "operativa": CONGESTION + ROTACION,
+             "clima": CLIMA, "operativa_clima": CONGESTION + ROTACION + CLIMA}
 DESCRIPCION_VARIANTE = {
     "itinerario": "solo datos del itinerario",
     "congestion": "itinerario + congestión programada del aeropuerto (salidas y llegadas programadas "
@@ -62,6 +69,11 @@ DESCRIPCION_VARIANTE = {
     "operativa": "itinerario + congestión programada + rotación del avión (tramo del día, escala "
                  "programada y **retraso de salida del tramo anterior del mismo avión**). Se conoce antes "
                  "de la salida, no al publicar el itinerario",
+    "clima": "itinerario + clima diario **observado** (NOAA) en el aeropuerto de origen y en el de destino el "
+             "día de salida: lluvia, nieve, temperatura, viento, niebla y tormenta. Al predecir solo se "
+             "tendría el pronóstico: es el techo de un pronóstico perfecto",
+    "operativa_clima": "variante operativa + clima diario **observado** (NOAA) en origen y destino. Techo de "
+                       "un pronóstico perfecto",
 }
 
 
@@ -100,7 +112,21 @@ def cargar_muestra(carpeta: Path) -> pd.DataFrame:
     if extra:
         op = pd.concat([pd.read_parquet(a) for a in extra], ignore_index=True)
         df = df.merge(op, on="flight_id", how="left", validate="one_to_one")
+    clima = Path(carpeta) / "clima_diario.parquet"
+    if clima.exists():
+        df = unir_clima(df, pd.read_parquet(clima))
     return derivar(df)
+
+
+def unir_clima(df: pd.DataFrame, clima: pd.DataFrame) -> pd.DataFrame:
+    """Agrega el clima del día de salida en el origen (`*_origen`) y en el destino (`*_destino`).
+    `clima`: una fila por aeropuerto (`iata`) y día (`fecha_id`). Lo que no tiene dato queda nulo."""
+    base = clima[["iata", "fecha_id"] + CLIMA_BASE]
+    for lado in ("origen", "destino"):
+        c = base.rename(columns={"iata": lado, **{v: f"{v}_{lado}" for v in CLIMA_BASE}})
+        c = c.astype({lado: df[lado].dtype, "fecha_id": df["fecha_id"].dtype})
+        df = df.merge(c, on=[lado, "fecha_id"], how="left", validate="many_to_one")
+    return df
 
 
 def derivar(df: pd.DataFrame) -> pd.DataFrame:
@@ -199,7 +225,8 @@ class Preparador:
     def ajustar(self, train: pd.DataFrame):
         faltan = [c for c in self.extras if c not in train]
         if faltan:
-            raise SystemExit(f"Faltan columnas {faltan}: extraer con extraer_muestra.py --operativa")
+            raise SystemExit(f"Faltan columnas {faltan}: extraer con extraer_muestra.py --operativa "
+                             "(congestión, rotación) o correr descargar_clima.py (clima)")
         self.variables = self.numericas + CATEGORICAS
         fuga = PROHIBIDAS.intersection(self.variables)
         if fuga:
