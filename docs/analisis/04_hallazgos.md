@@ -5,7 +5,7 @@
 - **Fuente de las cifras**: corrida completa del 2026-11-27 (66 consultas de `sql/analisis/` sobre los 67,249,397 vuelos de `dw.fact_flights`, 2010-2020). Resultados en `sql/analisis/resultados/20261127_completo/` (no se versionan; se regeneran con `correr_todo.sh`).
 - **Citas**: cada cifra indica entre corchetes la consulta de donde sale, p. ej. [2.1] = consulta 2.1 de `sql/analisis/02_puntualidad_aerolineas.sql`. [mart_*] = CSV de las vistas mart en `docs/`.
 - **Dato** = sale directo de una consulta. **Hipótesis** = interpretación que el dato sugiere pero no prueba; así se presenta en el informe.
-- Definiciones y universos de los KPI: `01_preguntas_kpis.md`. Coherencia con el dashboard: `05_conciliacion_marts.md`. Figuras F01-F16: `figuras/README.md`. Correlaciones (2.11) y modelos (5.8): `modelos/README.md`.
+- Definiciones y universos de los KPI: `01_preguntas_kpis.md`. Coherencia con el dashboard: `05_conciliacion_marts.md`. Figuras F01-F17: `figuras/README.md`. Correlaciones (2.11) y modelos (5.8): `modelos/README.md`.
 
 ## Avisos que acompañan a todas las cifras
 
@@ -105,7 +105,7 @@ Universo: **3,125,831 vuelos operados** con retraso de llegada informado, muestr
 | Q13 | Bloque horario nulo | | 1 | Bajo | — |
 | Q14 | Nulos esperados | `retraso_llegada` 1.4-2.4 % por año (= cancelados + desviados; 6.2 % en 2020); causas ~81 % (solo existen con retraso >= 15) | — | — | Documentar como esperados |
 | Q15 | Matrícula nula | 0.2-0.5 % por año; **3.3 % en 2020** | — | Bajo | No se usa en KPI |
-| Q16 | **Aeropuertos sin latitud/longitud ni zona horaria** | **394 de 394** | 100 % de los vuelos | **Alto para el mapa** | Cargar coordenadas (Data Engineering). Mientras tanto, mapa por estado [3.5] |
+| Q16 | Aeropuertos sin latitud/longitud ni zona horaria | **0 de 394** desde el 2026-11-29 (antes 394 de 394) | 0 vuelos [3.6] | Resuelto | Coordenadas de OurAirports y zona horaria IANA en `data/lookups/airport_coords.csv` (Data Engineering); el mapa por aeropuerto ya es posible [3.4] |
 | Q17 | Aerolíneas con años sin datos (2.5 arriba) | 9E, MQ, OH, YV, + altas y bajas | — | **Medio** | Avisos en cada comparación entre años |
 
 ---
@@ -129,6 +129,7 @@ Universo: **3,125,831 vuelos operados** con retraso de llegada informado, muestr
 - **Dato**: en llegadas (KPI-1 por destino) los grandes peores son Newark (73.27 % a tiempo), San Francisco (74.47 %), LaGuardia (76.02 %), JFK (78.66 %) y Boston (78.76 %).
 - **Dato**: de las 30 rutas con peor puntualidad, **23 tocan Newark (16) o San Francisco (7)**; la peor es EWR-OKC con 56.16 % a tiempo.
 - **Dato (estados)**: peores Nueva Jersey (23.40 %), Illinois (22.60 %), Maryland (21.32 %), Colorado (19.95 %) y Nevada (19.43 %); mejores Hawái (8.35 %), Montana (9.84 %), Alaska (10.73 %), Idaho (11.70 %) y Utah (12.27 %).
+- **Dato (mapa)**: con las coordenadas de los 394 aeropuertos el patrón se ve por aeropuerto y no solo por estado: entre los aeropuertos con más de un millón de vuelos, los más oscuros son Newark (23.57 %), O'Hare (22.15 %), San Francisco (21.70 %), Baltimore (21.32 %), Dallas-Fort Worth (20.47 %) y Denver (20.38 %); el noroeste (Seattle, Portland), Salt Lake City, Montana, Idaho y Hawái son los más claros [3.4, figura del mapa por aeropuerto].
 - **Hipótesis 1 (congestión en tierra)**: Nueva York y Newark tienen las medianas de taxi-out más altas (JFK 23 min, LGA 22, EWR 19) frente a ~10 min en Midway. Su problema es de capacidad del aeropuerto y del espacio aéreo, no de la aerolínea.
 - **Hipótesis 2 (propagación en bases de Southwest)**: Midway, Hobby, Love Field y Baltimore, todos bases fuertes de Southwest, están entre los peores en salidas con taxi-out bajo. Southwest es la aerolínea con mayor peso de "avión tardío" (51.7 % de sus minutos de retraso [5.4]): rotaciones cortas que propagan el retraso durante el día.
 
@@ -317,7 +318,7 @@ Las metas son **propuestas del Data Analyst, por validar con el equipo** (detall
 
 ## 9. Limitaciones
 
-- Sin coordenadas ni zona horaria de aeropuertos (Q16): el mapa usa estados.
+- Las coordenadas y la zona horaria de los aeropuertos se cargaron el 2026-11-29 (Q16), después de la corrida de referencia: el mapa por aeropuerto usa el archivo `data/lookups/airport_coords.csv`. Las horas siguen en hora local de cada aeropuerto; no se convirtieron a una zona común.
 - `retraso_clima` subestima el clima; no se cargaron datos climatológicos externos.
 - Cambios en las aerolíneas que reportan a BTS (salto de 2018, años faltantes de regionales).
 - Códigos de cancelación de 2020 (D) no reflejan la causa real.

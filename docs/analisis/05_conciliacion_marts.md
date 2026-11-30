@@ -3,15 +3,16 @@
 ## Método
 
 - **Objetivo** (requerimiento R13 de `01_preguntas_kpis.md`): que los números del dashboard (sobre `mart.*`) y los del informe (sobre `dw.fact_flights`) salgan iguales.
-- `docs/analisis/conciliar_marts.py` recalcula cada KPI desde los CSV de las vistas (`docs/mart_*.csv`, commit b5e9bb2) **dividiendo sumas**, como las medidas DAX de `docs/marts.md`, y lo compara con los CSV de la corrida completa del 2026-11-27.
+- `docs/analisis/conciliar_marts.py` recalcula cada KPI desde los CSV de las vistas (`docs/mart_*.csv`, commit b5e9bb2; `mart_aeropuerto_mensual.csv` actualizado en 240267c) **dividiendo sumas**, como las medidas DAX de `docs/marts.md`, y lo compara con los CSV de la corrida completa del 2026-11-27.
 - **Tolerancia** para marcar OK: 0 en conteos; 0.011 puntos porcentuales en porcentajes (las consultas redondean a 2 decimales).
 - Para repetirla: `python3 docs/analisis/conciliar_marts.py sql/analisis/resultados/<carpeta>` (termina con código 1 si alguna revisión no cuadra).
 
 ## Resultado
 
-**Las 55 revisiones de cálculo cuadran.** Los conteos de los cinco marts por año son idénticos a
+**Las 56 revisiones cuadran.** Los conteos de los cinco marts por año son idénticos a
 `dw.fact_flights`, y todos los porcentajes coinciden dentro del redondeo. La revisión 56 (coordenadas)
-queda pendiente porque faltan los datos.
+quedó resuelta el 2026-11-30: `docs/mart_aeropuerto_mensual.csv` (commit 240267c) trae latitud y
+longitud de los 394 aeropuertos.
 
 | # | Revisión | Comparados | Sin pareja | Diferencia máx. | Resultado | Detalle |
 |---|---|---:|---:|---:|---|---|
@@ -70,9 +71,9 @@ queda pendiente porque faltan los datos.
 | 53 | 6.2 cancelados por causa B y año | 11 | 0 | 0.0000 vuelos | OK |  |
 | 54 | 6.2 cancelados por causa C y año | 11 | 0 | 0.0000 vuelos | OK |  |
 | 55 | 6.2 cancelados por causa D y año | 11 | 0 | 0.0000 vuelos | OK |  |
-| 56 | aeropuertos con latitud/longitud en mart.aeropuerto_mensual | 394 | 0 | 394 sin coordenadas | PENDIENTE |  |
+| 56 | aeropuertos con latitud/longitud en mart.aeropuerto_mensual | 394 | 0 | 0 sin coordenadas | OK |  |
 
-55 de 55 revisiones de cálculo cuadran; 1 pendiente(s) de datos.
+56 de 56 revisiones de cálculo cuadran; 0 pendiente(s) de datos.
 
 ## Diferencias explicadas (no son errores)
 

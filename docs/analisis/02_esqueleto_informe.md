@@ -13,7 +13,7 @@ Figuras F01-F16 en `figuras/` (ver `figuras/README.md`). Correlaciones (2.11) y 
 - **Universo de cada porcentaje**: puntualidad sobre vuelos operados (no cancelados ni desviados); cancelación sobre programados; causas de retraso solo sobre vuelos con retraso de llegada >= 15 min (BTS no reporta causas fuera de ahí; los nulos son esperados).
 - **COVID**: `periodo_covid = true` desde 2020-03-01 (supuesto). 2020 se muestra aparte en tendencias; los patrones estacionales usan 2010-01 a 2020-02.
 - **Aerolíneas**: Spirit (NK) solo desde 2015; Allegiant (G4) y Republic (YX) desde 2018. Fusiones: Continental CO a UA, AirTran FL a WN, US Airways US a AA, Virgin America VX a AS. Avisarlo al comparar 2010 vs. 2020. Regionales (SkyWest OO, Envoy MQ, ExpressJet EV, Endeavor 9E, PSA OH, Mesa YV, Republic YX, etc.) se rankean aparte.
-- **Mapa**: puede faltar la latitud/longitud de algunos aeropuertos; indicar cuántos vuelos quedan fuera (consulta 3.6).
+- **Mapa**: los 394 aeropuertos tienen latitud/longitud desde el 2026-11-29; la consulta 3.6 confirma cuántos vuelos quedan fuera (ninguno).
 - **Modelos**: pregunta 24 = retraso de llegada; pregunta 25 = cancelaciones (evento raro: precisión y recall); sin variables de fuga (retraso_salida, hora_salida_real, taxi_out, WheelsOff).
 
 ---
@@ -43,7 +43,7 @@ Figuras F01-F16 en `figuras/` (ver `figuras/README.md`). Correlaciones (2.11) y 
 ### 3. Análisis de visualización
 - **Qué va**: justificación de los gráficos elegidos para cada KPI del dashboard (barras para rankings, línea para tendencias, mapa para geografía, histograma para distribución, mapa de calor para día x hora), escalas, colores y tratamiento de COVID (franja sombreada desde 2020-03-01) y de las aerolíneas que aparecen/desaparecen. Capturas del dashboard y mockups.
 - **Consultas**: las de los requerimientos R2 a R6 (02/2.1, 02/2.3, 03/3.4, 07/7.1, 07/7.5, 03/3.1).
-- **Aviso**: mapa con nota de aeropuertos sin coordenadas.
+- **Aviso**: el mapa por aeropuerto (F17) deja fuera a Guam; indicarlo en la nota.
 
 ### 4. Informe de calidad de datos
 
@@ -66,7 +66,7 @@ Figuras F01-F16 en `figuras/` (ver `figuras/README.md`). Correlaciones (2.11) y 
 
 | Hallazgo | Qué va | Gráfico / tabla | Consulta |
 |---|---|---|---|
-| 5.1 Aeropuertos con más retrasos | ranking con mínimo de vuelos, hubs vs. resto, estados | barras top 15; mapa (o mapa por estado si faltan coordenadas) | 03 (3.1, 3.2, 3.3, 3.4/3.5) |
+| 5.1 Aeropuertos con más retrasos | ranking con mínimo de vuelos, hubs vs. resto, estados | barras top 15; mapa por aeropuerto (F17) y por estado (F13) | 03 (3.1, 3.2, 3.3, 3.4/3.5) |
 | 5.2 Estacionalidad | meses, días y horas críticos; feriados | línea mensual; barras por día; mapa de calor | 04 (4.2 a 4.8) |
 | 5.3 Puntualidad por aerolínea | ranking separado por tipo (regional / bajo costo / tradicional); evolución por año | barras por tipo; líneas por año; tabla 2010 vs. 2019 de aerolíneas comparables | 02 (2.1, 2.2, 2.5) |
 | 5.4 Clima y geografía | causas de retraso, clima por mes y estado, distancia | barras de causas; clima por mes; barras por distancia | 05 (5.1, 5.5 a 5.8) |
@@ -85,4 +85,4 @@ Figuras F01-F16 en `figuras/` (ver `figuras/README.md`). Correlaciones (2.11) y 
 - **Qué va**: acciones por actor (aerolíneas, aeropuertos, pasajeros/autoridades), priorizadas por impacto y facilidad; cómo monitorearlas con los KPI del dashboard.
 
 ### 9. Limitaciones y trabajo futuro
-- **Qué va**: los avisos del inicio; falta de datos climatológicos externos; solo WeatherDelay de BTS; ausencia de coordenadas; supuesto de COVID desde 2020-03-01; clasificación temporal de aerolíneas por tipo; sesgo COVID en el modelo; mejoras posibles (clima externo, tráfico aéreo, retraso del avión anterior).
+- **Qué va**: los avisos del inicio; falta de datos climatológicos externos; solo WeatherDelay de BTS; horas en hora local (sin convertir a una zona común); supuesto de COVID desde 2020-03-01; clasificación temporal de aerolíneas por tipo; sesgo COVID en el modelo; mejoras posibles (clima externo, tráfico aéreo, retraso del avión anterior).
