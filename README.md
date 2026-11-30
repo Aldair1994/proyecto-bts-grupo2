@@ -86,6 +86,11 @@ Los logs quedan en `data/logs/pipeline_AAAAMMDD.log`.
 ### Tablas de referencia (lookups)
 `data/lookups/L_UNIQUE_CARRIERS.csv` y `data/lookups/L_AIRPORT_ID.csv` se descargaron a mano con el botón *Get Lookup Table* de BTS (la descarga automática devuelve HTML) y están versionadas en el repositorio, así que no hay que volver a bajarlas.
 
+### Coordenadas y zona horaria de aeropuertos
+`data/lookups/airport_coords.csv` tiene latitud, longitud y zona horaria de los 394 aeropuertos de 2010-2020 (llave: código IATA).
+- **Coordenadas:** [OurAirports](https://ourairports.com/data/) (dominio público), por código IATA. Tres casos se resolvieron a mano y quedan anotados en la columna `fuente`: PBI (que hoy figura con IATA "DJT"), PFN (cerrado en 2010) e ISN (cerrado en 2019).
+- **Zona horaria:** calculada a partir de las coordenadas con la librería `timezonefinder` (base de zonas IANA).
+
 ### Si falla la descarga de BTS
 - **Zips mensuales:** se pueden bajar a mano desde la página de BTS y guardar en `data/raw_zip/` con el nombre `bts_ontime_AAAA_MM.zip`.
 
