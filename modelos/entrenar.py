@@ -375,7 +375,8 @@ def main():
     ap.add_argument("--salida", default="modelos/resultados")
     ap.add_argument("--rapido", action="store_true", help="menos filas y árboles (solo para probar)")
     ap.add_argument("--variables", default="itinerario", choices=list(C.VARIANTES),
-                    help="itinerario (por defecto), congestion u operativa (solo pregunta 24); ver comun.py")
+                    help="itinerario (por defecto), congestion, clima; operativa y operativa_clima solo para la "
+                         "pregunta 24; ver comun.py")
     a = ap.parse_args()
     df = C.cargar_muestra(Path(a.datos))
     print(f"muestra: {len(df):,} filas, años {df.anio.min()}-{df.anio.max()}")

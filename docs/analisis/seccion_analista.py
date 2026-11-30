@@ -55,7 +55,11 @@ FIGURAS = {
              "Pregunta 24, modelo operativo: matriz de confusión en 2019 y 2020."),
             (RES + "operativa/p24_importancia.png", "Pregunta 24, modelo operativo: importancia de variables."),
             (RES + "p25_curvas_pr.png", "Pregunta 25: curvas precisión-recall (prueba 2019)."),
-            (RES + "p25_matriz_confusion.png", "Pregunta 25: matriz de confusión en 2019 y 2020.")],
+            (RES + "p25_matriz_confusion.png", "Pregunta 25: matriz de confusión en 2019 y 2020."),
+            (RES + "clima/p25_curvas_pr.png",
+             "Pregunta 25 con clima observado (NOAA): curvas precisión-recall (prueba 2019)."),
+            (RES + "clima/p25_importancia.png",
+             "Pregunta 25 con clima observado (NOAA): importancia de variables.")],
 }
 
 _NUM = re.compile(r"^(\d+(?:\.\d+)?)\.?(?=\s)")          # "2.1 ", "4. ", "6. "

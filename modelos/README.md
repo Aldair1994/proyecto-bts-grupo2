@@ -7,6 +7,7 @@ Implementa `docs/analisis/03_plan_modelos.md`. Solo el **paso 1** necesita el se
 | `muestra_operativa.sql` | Variables adicionales para los mismos vuelos: congestión programada y rotación del avión (tramo anterior). |
 | `muestra.sql` | Consulta de la muestra (un año por ejecución). Muestreo determinista por hash de `flight_id`. |
 | `extraer_muestra.py` | Corre la consulta año por año y guarda `data/modelos/muestra_AAAA.parquet` + `extraccion.json`. |
+| `descargar_clima.py` | Clima diario observado por aeropuerto (NOAA GHCN-Daily), sin servidor: asigna una estación a cada aeropuerto y guarda `data/modelos/clima_diario.parquet`. |
 | `comun.py` | Variables permitidas y **prohibidas** (fuga), partición temporal, tasas históricas sin fuga, métricas. |
 | `correlaciones.py` | Matriz Pearson/Spearman y correlación con el objetivo (2.11). |
 | `entrenar.py` | Líneas base + 3 modelos (pregunta 24) y 2 modelos (pregunta 25); métricas, figuras y resumen. |
@@ -37,10 +38,13 @@ export PGHOST=localhost PGPORT=15432 PGDATABASE=bts PGUSER=bts_admin PGPASSWORD=
 .venv/bin/python modelos/extraer_muestra.py --operativa --salida data/modelos   # variables adicionales (~10 min) -> operativa_AAAA.parquet
 
 # 2) Sin servidor (se puede apagar):
+.venv/bin/python modelos/descargar_clima.py                                  # clima NOAA (~25 min la primera vez; queda en caché)
 .venv/bin/python modelos/correlaciones.py --datos data/modelos --salida modelos/resultados
 .venv/bin/python modelos/entrenar.py --datos data/modelos --salida modelos/resultados                        # variante itinerario
 .venv/bin/python modelos/entrenar.py --datos data/modelos --salida modelos/resultados/congestion --variables congestion
 .venv/bin/python modelos/entrenar.py --datos data/modelos --salida modelos/resultados/operativa --variables operativa --pregunta 24
+.venv/bin/python modelos/entrenar.py --datos data/modelos --salida modelos/resultados/clima --variables clima
+.venv/bin/python modelos/entrenar.py --datos data/modelos --salida modelos/resultados/operativa_clima --variables operativa_clima --pregunta 24
 ```
 
 ## Variantes (`--variables`)
@@ -50,8 +54,10 @@ export PGHOST=localhost PGPORT=15432 PGDATABASE=bts PGUSER=bts_admin PGPASSWORD=
 | `itinerario` | nada | al publicar el itinerario | 0.298 |
 | `congestion` | vuelos programados en el aeropuerto en esa hora | al publicar el itinerario | 0.300 |
 | `operativa` | congestión + tramo del día, escala programada y retraso de salida del tramo anterior del mismo avión | cuando el tramo anterior ya despegó | 0.592 |
+| `clima` | clima diario observado (NOAA) en origen y destino el día de salida | el día del vuelo, con pronóstico perfecto (techo) | 0.401 |
+| `operativa_clima` | operativa + clima | igual que la operativa, con pronóstico perfecto (techo) | 0.632 |
 
-La variante `operativa` solo aplica a la pregunta 24: en la 25 la falta de matrícula delata la cancelación (`comun.variables_extra` lo impide). Para agregar otra fuente (p. ej. clima): un Parquet por `flight_id` y una entrada en `comun.VARIANTES`.
+La variante `operativa` solo aplica a la pregunta 24: en la 25 la falta de matrícula delata la cancelación (`comun.variables_extra` lo impide). En la pregunta 25 el clima sube el AUC-PR de 0.039 a 0.145. El clima se une por aeropuerto y día (`comun.unir_clima`) si existe `data/modelos/clima_diario.parquet`. Para agregar otra fuente: un Parquet por `flight_id` y una entrada en `comun.VARIANTES`.
 
 Comprobar en `data/modelos/extraccion.json` que el % de cancelados y de retraso >= 15 por año se parezca a
 `sql/analisis/resultados/20261127_completo/06_cancelaciones_6.1.csv` y `07_programado_vs_real_7.6.csv`.

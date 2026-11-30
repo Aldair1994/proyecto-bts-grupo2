@@ -49,7 +49,7 @@ Sobre operados, la puntualidad del periodo es **81.70 %**; sin 2020 (2010-01 a 2
 
 ### 2.5 Aerolíneas [1.12, 2.1]
 
-22 códigos de aerolínea. Los volúmenes más grandes: Southwest (13.3 M), Delta (9.0 M), American (7.7 M), SkyWest (7.2 M), United (5.4 M). Clasificación por tipo (CTE de las consultas) **idéntica** a `dim_airline.tipo` del mart (22 de 22).
+22 códigos de aerolínea. Los volúmenes más grandes: Southwest (13.3 M), Delta (9.0 M), American (7.7 M), SkyWest (7.2 M), United (5.4 M). Clasificación por tipo tomada de `dw.dim_airline.tipo_aerolinea`, la misma del mart (22 de 22).
 
 ### 2.6 Aeropuertos y rutas [3.3, 3.7]
 
@@ -85,6 +85,50 @@ Universo: **3,125,831 vuelos operados** con retraso de llegada informado, muestr
 - **Dato**: distancia y duración programada miden casi lo mismo (0.98), y hora de salida y de llegada programadas también (0.72): son variables redundantes entre sí.
 - **Advertencia**: mes, día de la semana y hora son cíclicos; una correlación lineal cercana a cero **no** significa que no influyan (junio, julio y diciembre son los meses críticos, 5.2). Aerolínea, aeropuerto y ruta son categóricas y no entran en esta matriz: su efecto se mide en los modelos (5.8).
 - A nivel agregado: entre estados, minutos de clima por vuelo y puntualidad tienen **r = -0.42** (Pearson y Spearman) [5.6].
+
+### 3. Análisis de visualización
+
+Cada gráfico se eligió por el **trabajo que hace el dato** (comparar magnitudes, ver un cambio en el tiempo, ver una distribución, ubicar en el territorio), no por variedad. Las mismas reglas valen para las figuras de este informe (F01 a F17, `figuras/README.md`) y para el dashboard, que lee las vistas `mart` conciliadas con estas cifras (`05_conciliacion_marts.md`).
+
+| Pregunta del negocio | KPI | Gráfico elegido | Por qué ese y no otro | Figura |
+|---|---|---|---|---|
+| ¿Cómo cambió el volumen y la puntualidad? | KPI-7, KPI-1 | Línea por mes | El tiempo es continuo: la línea muestra tendencia, estacionalidad y quiebres (2018, COVID) | F01, F02 |
+| ¿En qué estado terminan los vuelos cada año? | KPI-1, KPI-3, KPI-8 | Barras apiladas al 100 % | Son partes de un total (programados) que se comparan entre años | F03 |
+| ¿Cómo se reparte el retraso? | KPI-2 | Histograma en cubetas de 15 min y barras apiladas por categoría | La distribución es asimétrica, con cola larga: un promedio la esconde | F04, F05 |
+| ¿Qué hora, día y mes son críticos? | KPI-1, KPI-3 | Línea por hora y por mes del año (cancelación en barras, en un segundo panel) y mapa de calor día x franja | Hora y mes tienen orden natural; el cruce de dos dimensiones se lee mejor como matriz de color | F06, F07, F08 |
+| ¿Qué causa los minutos de retraso y las cancelaciones? | KPI-5 | Barras apiladas al 100 % por año | Composición que cambia en el tiempo | F09, F10 |
+| ¿Qué aerolínea es más puntual? | KPI-1 | Puntos ordenados, un panel por tipo de aerolínea | Ranking en un rango estrecho (70 a 91 %): el eje no parte de cero y una barra truncada exageraría las diferencias, por eso son puntos; los paneles evitan comparar una regional con una tradicional | F11 |
+| ¿Qué aeropuertos concentran los retrasos? | KPI-4 | Barras horizontales (30 mayores) con línea del promedio global | Ranking con una referencia común | F12 |
+| ¿Dónde están? | KPI-4 | Mapa de puntos por aeropuerto y mapa de cuadros por estado | Ubicación: el tamaño del punto da el volumen y el color la tasa; el mapa de cuadros da a cada estado el mismo peso visual | F13, F17 |
+| ¿Qué pasó con COVID? | KPI-7, KPI-3, KPI-1 | Línea semanal 2020 como % de 2019 y barras 2019 frente a 2020 por franja | Comparación contra una base (2019 = 100) en vez de dos series de escala distinta | F14, F15 |
+| ¿Cuánto pesa el clima según el mes? | min. de clima por vuelo | Barras por mes | Doce valores con orden natural | F16 |
+| ¿Qué se relaciona con el retraso? | correlaciones | Matriz de correlación | Muchas parejas de variables a la vez | 2.11 |
+| ¿Sirve el modelo? | precisión, recall, AUC-PR | Curva precisión-recall, matriz de confusión e importancia de variables | Con una clase rara (19 % y 1.8 %) la curva ROC y el accuracy engañan; la curva precisión-recall no | 5.8 |
+
+**Reglas que se aplicaron en todas las figuras**
+
+- **Un solo eje por gráfico.** Cuando dos medidas tienen escalas distintas (puntualidad y cancelación, volumen y cancelación) van en **dos paneles**, nunca en un eje doble: el eje doble permite fabricar cruces que no existen (F06, F08, F14).
+- **Las barras empiezan en cero.** Las líneas y los puntos pueden acotar el eje para mostrar la variación, y la figura lo dice (F08, F11).
+- **El color hace un solo trabajo por gráfico**: un mismo azul de claro a oscuro para magnitud (mapas, mapa de calor; más oscuro = más retrasos), colores distintos en orden fijo para categorías (causas, estados del vuelo), y gris para lo que es contexto (COVID, líneas base de los modelos). No se usa rojo y verde como única señal.
+- **Cada porcentaje dice su universo** en el subtítulo o en el eje (sobre operados, sobre programados, sobre cancelados): es la convención de `01_preguntas_kpis.md`.
+- **Mínimo de volumen en los rankings**, indicado en la nota (5,000 operados en aeropuertos y estados, 1,000 en el mapa), para que un aeropuerto con pocos vuelos no encabece la lista por azar.
+- **Etiquetas selectivas**: se rotula el valor donde el lector lo necesita (barras de ranking, aeropuertos citados en el texto), no en cada punto.
+
+**Tratamiento de los casos especiales**
+
+- **COVID**: toda figura con eje de tiempo sombrea en gris desde 2020-03-01. Los promedios "normales" (estacionalidad, 5.2) usan 2010-01 a 2020-02, y 2020 se analiza aparte (5.6). En el dashboard, `periodo_covid` debe ser un filtro visible.
+- **Salto de volumen de 2018**: F01 lo anota en el propio gráfico (94.5 % se debe a seis aerolíneas que empezaron a reportar), para que no se lea como crecimiento del tráfico.
+- **Aerolíneas que entran y salen del dato**: el ranking se muestra para un año (2019) y por tipo, no para todo el periodo, porque Spirit, Allegiant o Republic no existen en el dato antes de 2015-2018 y varias fusionadas desaparecen.
+- **Cancelaciones de 2020**: F10 anota que el 84 % lleva código D (seguridad) desde la fuente y no refleja la causa real.
+- **Mapa**: F17 no usa mapa base; Alaska, Hawái y Puerto Rico van en recuadros y Guam queda fuera (lo dice la nota). El color se acota a 8-26 % para que cuatro aeropuertos pequeños extremos no aplanen la escala del resto.
+- **Valores atípicos del retraso**: el histograma agrupa las colas (menos de -45 min y 240 min o más) en la primera y la última cubeta, y lo indica.
+
+**Qué debe conservar el dashboard**
+
+- Mismas definiciones y universos que este informe: las medidas dividen sumas de las vistas `mart` (no promedian porcentajes), y con eso las 56 revisiones de `05_conciliacion_marts.md` cuadran.
+- Filtros de fecha, aerolínea y aeropuerto en una sola fila arriba; el tipo de aerolínea como filtro o como paneles en el ranking.
+- El mapa por aeropuerto ya es posible: `mart.aeropuerto_mensual` trae latitud y longitud de los 394 aeropuertos desde el 2026-11-29.
+- Pendiente: las capturas del dashboard final y su lectura se agregan aquí cuando esté publicado.
 
 ### 4. Informe de calidad de datos [1.4 a 1.11, 5.9]
 
@@ -218,13 +262,15 @@ Universo: **3,125,831 vuelos operados** con retraso de llegada informado, muestr
 
 Resultados completos, búsqueda de hiperparámetros y figuras en `modelos/resultados/` (`resumen_p24.md`, `resumen_p25.md`) [`modelos/entrenar.py`]. Muestra de 5,293,676 vuelos: 5 % de cada año 2010-2017 (entrenamiento) y 15 % de 2018 (validación), 2019 (prueba) y 2020 (robustez). Ningún modelo usa datos del propio vuelo posteriores a su salida (retraso de salida, hora real, taxi). Hiperparámetros y umbral (máximo F1) se eligieron en validación; la prueba se evaluó una sola vez.
 
-Se entrenaron tres variantes según **cuándo** se hace la predicción (`--variables` en `entrenar.py`):
+Se entrenaron cinco variantes según **cuándo** se hace la predicción y **con qué datos** (`--variables` en `entrenar.py`):
 
 | Variante | Qué sabe el modelo | Momento de la predicción | Resultados |
 |---|---|---|---|
 | Itinerario | ruta, hora y fecha programadas, aerolínea, distancia | al publicar el itinerario (meses antes) | `modelos/resultados/` |
 | Congestión | lo anterior + vuelos programados en el aeropuerto en esa hora | igual | `modelos/resultados/congestion/` |
 | Operativa (solo pregunta 24) | lo anterior + rotación del avión: tramo del día, escala programada y **retraso de salida del tramo anterior del mismo avión** | cuando el tramo anterior ya despegó (del orden de 1 a 3 horas antes; estimado con la duración del tramo y la escala, no medido) | `modelos/resultados/operativa/` |
+| Clima | itinerario + clima diario **observado** en el aeropuerto de origen y en el de destino el día de salida (NOAA): lluvia, nieve, temperatura, viento, niebla y tormenta | el día del vuelo, **si se tuviera un pronóstico perfecto** (es un techo) | `modelos/resultados/clima/` |
+| Operativa + clima (solo pregunta 24) | operativa + clima | igual que la operativa, con pronóstico perfecto | `modelos/resultados/operativa_clima/` |
 
 **Pregunta 24, modelo de itinerario: ¿el vuelo llegará con 15 minutos o más de retraso?** Universo: vuelos operados. Prueba 2019: 1,090,234 vuelos, **19.07 %** con retraso (ese es el AUC-PR de un modelo al azar).
 
@@ -262,6 +308,24 @@ Se entrenaron tres variantes según **cuándo** se hace la predicción (`--varia
 - **Interpretación**: confirma con un modelo el hallazgo 5.4 ("avión tardío" es la primera causa, 40 % de los minutos): **el retraso se hereda a lo largo de la rotación del avión**. Son dos herramientas distintas: el modelo de itinerario sirve para planificar (qué rutas y horarios tienen más riesgo) y el operativo para avisar al pasajero y reasignar recursos el mismo día.
 - **Límite del modelo operativo**: no usa nada del propio vuelo, pero **no** se puede aplicar al comprar el boleto. Supone que el tramo anterior se identifica por la matrícula programada (si la aerolínea cambia de avión, la predicción pierde su base).
 
+**Clima externo (NOAA), preguntas 24 y 25.** A cada aeropuerto se le asignó la estación más cercana de la red GHCN-Daily de NOAA con datos de 2010 a 2020 (`modelos/descargar_clima.py`, `data/lookups/airport_estacion_clima.csv`; datos descargados el 2026-11-30): 393 de 394 aeropuertos tienen estación (mediana de 0.9 km; falta Dillingham, Alaska) y el 99.75 % de los vuelos de la muestra tiene dato de lluvia en el origen. Se une por aeropuerto y día de salida.
+
+| Pregunta (gradient boosting, prueba 2019) | Variante | Precisión | Recall | F1 | AUC-PR | AUC-ROC | Decil de más riesgo |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 24 Retraso (prevalencia 19.07 %) | Itinerario | 0.262 | 0.635 | 0.371 | 0.298 | 0.649 | 36.1 % |
+| 24 Retraso | **Clima** | 0.346 | 0.544 | 0.423 | **0.401** | 0.710 | 49.6 % |
+| 24 Retraso | Operativa | 0.526 | 0.513 | 0.520 | 0.592 | 0.778 | 71.3 % |
+| 24 Retraso | **Operativa + clima** | 0.562 | 0.554 | 0.558 | **0.632** | 0.813 | 74.5 % |
+| 25 Cancelación (prevalencia 1.81 %) | Itinerario | 0.057 | 0.145 | 0.082 | 0.039 | 0.676 | 4.75 % |
+| 25 Cancelación | **Clima** | 0.270 | 0.160 | 0.201 | **0.145** | 0.784 | 8.79 % |
+
+- **Dato (cancelación)**: con el clima del día el AUC-PR pasa de 0.039 a **0.145** (casi 4 veces) y la precisión de 6 a **27** de cada 100 alertas, con un recall parecido (16.0 %). El 10 % de vuelos con más riesgo concentra el **48.5 %** de todas las cancelaciones de 2019 (se cancela el 8.79 %, 4.9 veces el promedio).
+- **Dato (retraso)**: el clima sube el AUC-PR del modelo de itinerario de 0.298 a **0.401** y el del operativo de 0.592 a **0.632**. Aporta, pero menos que saber cómo va el avión: el retraso del tramo anterior sigue siendo la variable principal (0.334) y la lluvia queda en 0.015.
+- **Variables de clima más importantes**: la **lluvia** en destino y en origen (cancelación: 0.069 y 0.059; retraso: 0.030 y 0.037, solo detrás de los aeropuertos) y, en cancelación, la **nieve** (0.037 y 0.030) y el viento en destino (0.016). En 2019 se canceló el 7.6 % de los vuelos que salían de un aeropuerto con nevada ese día, frente al 1.6 % del resto.
+- **Robustez 2020**: en enero-febrero el modelo de cancelación con clima mantiene un AUC-PR de 0.122 (prevalencia 1.0 %); de marzo a diciembre cae a 0.092, casi el azar (0.077): las cancelaciones de la pandemia no dependen del clima.
+- **Límite (importante)**: es clima **observado**, que solo se conoce cuando el día terminó. Un modelo real usaría el **pronóstico**, que es menos exacto, así que estas cifras son un **techo**, no el desempeño esperado. Además es un resumen del día completo (no de la hora del vuelo) y la niebla y la tormenta solo se registran en estaciones con observador.
+- **Interpretación**: confirma con datos externos el insight 3: **el clima sí explica las cancelaciones** (lluvia, nieve y viento del día) y explica una parte menor de los retrasos. El `retraso_clima` de BTS (4.74 % de los minutos) subestima su efecto, como se advirtió en 5.4.
+
 **Pregunta 25: ¿el vuelo será cancelado?** Universo: todos los vuelos programados. Prueba 2019: 1,113,253 vuelos, **1.81 %** cancelados.
 
 | Modelo | Accuracy | Precisión | Recall | F1 | AUC-PR | AUC-ROC |
@@ -277,7 +341,7 @@ Se entrenaron tres variantes según **cuándo** se hace la predicción (`--varia
 - **Robustez 2020**: de marzo a diciembre (7.69 % de cancelados) el AUC-PR es 0.089, prácticamente el azar (0.077). Las cancelaciones de la pandemia no siguen ningún patrón aprendido.
 - **Riesgo por decil**: el 10 % de vuelos con más riesgo se cancela **4.75 %** y el 10 % con menos riesgo **0.51 %** (9 veces). El modelo no sirve para dar alertas, pero sí separa itinerarios de riesgo alto y bajo.
 - **Congestión**: no cambia nada (AUC-PR 0.039). **La variante operativa no se aplica a esta pregunta**: en 2019 el 13 % de los vuelos cancelados no trae matrícula y ningún vuelo operado carece de ella, así que la variable delataría la cancelación.
-- **Interpretación**: las cancelaciones dependen de eventos del día (tormentas, 42-59 % de los cancelados, 5.4) que el itinerario no contiene. Un modelo útil necesitaría el pronóstico del clima.
+- **Interpretación**: las cancelaciones dependen de eventos del día (tormentas, 42-59 % de los cancelados, 5.4) que el itinerario no contiene. Con el clima del día el modelo mejora casi 4 veces (ver "Clima externo" arriba), lo que confirma que un modelo útil necesita el pronóstico del clima.
 
 **Advertencias**: los modelos entrenados con pesos de clase no están calibrados (su puntaje ordena el riesgo, no es una probabilidad; ver `p24_calibracion.png` y `p25_calibracion.png`). Todo se midió sobre una muestra, no sobre los 67.2 M de vuelos.
 
@@ -293,6 +357,7 @@ Se entrenaron tres variantes según **cuándo** se hace la predicción (`--varia
 6. **2020 demuestra el efecto de la congestión**: con 44 % menos vuelos, la puntualidad subió 10 puntos y subió en todas las franjas. Es un experimento natural que cuantifica cuánto del retraso normal se debe a la saturación del sistema.
 
 7. **El retraso de un vuelo se puede anticipar el mismo día, no al venderlo.** Con solo el itinerario un modelo apenas ordena el riesgo (AUC-PR 0.298); al saber con cuánto retraso despegó el tramo anterior del mismo avión, acierta 53 de cada 100 alertas y el 10 % de vuelos de más riesgo concentra el 37 % de los retrasos (AUC-PR 0.592). La información que sirve existe una o pocas horas antes de la salida (5.8).
+8. **La cancelación se anticipa con el clima, no con el itinerario.** Con el itinerario solo 6 de cada 100 alertas de cancelación son reales; con el clima del día (lluvia, nieve, viento) son 27, y el 10 % de vuelos de más riesgo concentra casi la mitad de las cancelaciones. Es un techo (clima observado, no pronóstico), pero muestra dónde está la información (5.8).
 
 ## 7. Conclusiones (valor actual de cada objetivo frente a su meta)
 
@@ -304,7 +369,7 @@ Las metas son **propuestas del Data Analyst, por validar con el equipo** (detall
 | 2. Estacionalidad | Meses críticos: junio, julio, diciembre; franja crítica 17:00-21:59 (73.5-75.3 %) | Identificar los 3 meses y las 5 horas críticas | Cumplida |
 | 3. Aerolíneas | Tradicional 83.27 %, bajo costo 80.47 %, regional 80.73 %. Brecha dentro del tipo (periodo): tradicional 10.9 pts, bajo costo 8.1, regional 5.4 | Cada aerolínea >= 80 % a tiempo; brecha <= 5 puntos por tipo | No cumplida (9 de 17 aerolíneas en 2019) |
 | 4. Clima y geografía | Clima 4.74 % de los minutos de retraso; 71.2 % aerolínea + avión tardío; clima 42-59 % de las cancelaciones | Explicar >= 70 % de los minutos con causas controlables | Cumplida (71.2 %) |
-| 5. Cancelaciones | 1.94 % (periodo), 1.62 % (pre-COVID), 5.99 % (2020); desvío 0.23 %. Modelo: recall 14.5 %, precisión 5.7 %; decil de más riesgo 2.6 veces el promedio | (a) recall >= 20 % y precisión >= 10 %; (b) decil de más riesgo >= 2 veces el promedio | (a) No cumplida: falta el clima; (b) cumplida |
+| 5. Cancelaciones | 1.94 % (periodo), 1.62 % (pre-COVID), 5.99 % (2020); desvío 0.23 %. Modelo de itinerario: recall 14.5 %, precisión 5.7 %; decil de más riesgo 2.6 veces el promedio. Con clima observado: recall 16.0 %, precisión 27.0 %; 4.9 veces | (a) recall >= 20 % y precisión >= 10 %; (b) decil de más riesgo >= 2 veces el promedio | (a) No cumplida: con clima la precisión se cumple (27 %) pero el recall no (16 %) con el umbral elegido en validación; según la curva precisión-recall, con un umbral más bajo se llega a recall 20 % con precisión cercana a 24 %; (b) cumplida |
 | 6. COVID | -44.4 % de vuelos mar-dic; peor mes mayo -71.6 %; máximo 66 % del volumen 2019 | Documentar la caída máxima y el mes de regreso al 80 % de 2019 | Documentado: ningún mes de 2020 llega al 80 % |
 | Modelo (pregunta 24) | AUC-PR 0.298 (itinerario) y 0.592 (operativo); regla de referencia 0.246 | Superar la referencia por >= 0.05 de AUC-PR | Cumplida (+0.052 y +0.346) |
 
@@ -313,14 +378,14 @@ Las metas son **propuestas del Data Analyst, por validar con el equipo** (detall
 - **Aerolíneas**: reforzar la holgura de rotación después de las 2 p. m. y en jueves y viernes; vigilar el % Severo + Extremo además del KPI-1.
 - **Aeropuertos y autoridad (FAA)**: priorizar capacidad en EWR, LGA, JFK, ORD y SFO (taxi-out y NAS).
 - **Pasajeros**: el vuelo más puntual es el primero de la mañana (92 %); evitar conexiones ajustadas por la tarde y en verano.
-- **Alerta temprana**: usar el retraso de salida del tramo anterior del avión para avisar al pasajero y reasignar puerta, tripulación o avión antes de que el retraso se herede (modelo operativo, 5.8). Para cancelaciones hace falta incorporar el pronóstico del clima.
+- **Alerta temprana**: usar el retraso de salida del tramo anterior del avión para avisar al pasajero y reasignar puerta, tripulación o avión antes de que el retraso se herede (modelo operativo, 5.8). Para cancelaciones, incorporar el pronóstico del clima del origen y del destino: con clima observado el modelo concentra el 48.5 % de las cancelaciones en el 10 % de vuelos de más riesgo (5.8).
 - **Monitoreo**: KPI-1, KPI-3 y % Severo + Extremo por hora y aeropuerto en el dashboard.
 
 ## 9. Limitaciones
 
 - Las coordenadas y la zona horaria de los aeropuertos se cargaron el 2026-11-29 (Q16), después de la corrida de referencia: el mapa por aeropuerto usa el archivo `data/lookups/airport_coords.csv`. Las horas siguen en hora local de cada aeropuerto; no se convirtieron a una zona común.
-- `retraso_clima` subestima el clima; no se cargaron datos climatológicos externos.
+- `retraso_clima` subestima el clima. El clima externo (NOAA) se usó solo en los modelos, como resumen diario **observado** por aeropuerto: mide un techo, no un pronóstico; no se cargó a la base ni al dashboard. En 22 de los 393 aeropuertos con estación, la estación queda a más de 15 km (máximo 49.8 km), por lo que su clima es una aproximación; en 6 supera los 30 km: Wrangell WRG (49.8), Mammoth Lakes MMH (44.1), Escanaba ESC (43.4), Tokeen TKI (42.5), Ponce PSE (34.3) y Eagle EGE (32.7), varios en montaña o en islas, donde el clima cambia en poca distancia. Son aeropuertos pequeños (0.23 % de los vuelos de la muestra salen de ellos). Dillingham (Alaska) no tiene estación con datos.
 - Cambios en las aerolíneas que reportan a BTS (salto de 2018, años faltantes de regionales).
 - Códigos de cancelación de 2020 (D) no reflejan la causa real.
 - `periodo_covid` desde 2020-03-01 es un supuesto.
-- Correlaciones y modelos calculados sobre una muestra (5 % de 2010-2017, 15 % de 2018-2020), sin datos de clima. El modelo de itinerario ordena el riesgo pero no predice vuelos individuales; el operativo mejora mucho pero solo sirve horas antes de la salida y no cubre cancelaciones (5.8).
+- Correlaciones y modelos calculados sobre una muestra (5 % de 2010-2017, 15 % de 2018-2020). El modelo de itinerario ordena el riesgo pero no predice vuelos individuales; el operativo mejora mucho pero solo sirve horas antes de la salida y no cubre cancelaciones (5.8).

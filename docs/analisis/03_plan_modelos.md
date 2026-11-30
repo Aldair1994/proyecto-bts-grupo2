@@ -58,7 +58,10 @@ El **retraso de salida del tramo anterior del mismo avión** no es una variable 
 | `itinerario` | ninguna | al publicar el itinerario | 24 y 25 |
 | `congestion` | `salidas_prog_origen_hora`, `llegadas_prog_destino_hora` | al publicar el itinerario | 24 y 25 |
 | `operativa` | las anteriores + `tramo_del_dia`, `escala_prog_min`, `retraso_salida_tramo_anterior`, `sin_tramo_anterior` | cuando el tramo anterior del avión ya despegó | **solo 24** |
+| `clima` | clima diario observado de NOAA en origen y destino el día de salida (`modelos/descargar_clima.py`): lluvia, nieve, nieve en el suelo, temperatura máxima y mínima, viento medio y máximo, niebla, tormenta | el día del vuelo, con pronóstico perfecto (techo) | 24 y 25 |
+| `operativa_clima` | `operativa` + `clima` | igual que `operativa`, con pronóstico perfecto (techo) | **solo 24** |
 
+- Clima (agregado el 2026-11-30): es clima **observado**, no pronóstico; no es fuga del objetivo (no sale del vuelo), pero al predecir no se conoce con exactitud. Se reporta como techo de lo que aportaría el pronóstico.
 - Tramo anterior = vuelo previo de la misma matrícula el mismo día (orden por hora programada) que termina en el aeropuerto de origen de este vuelo. Se usa su retraso de **salida** (no el de llegada) para que el dato exista antes.
 - No se usa en la pregunta 25: los vuelos cancelados a menudo no traen matrícula (13 % en 2019) y ningún operado carece de ella; la variable delataría la cancelación. `comun.variables_extra` lo impide.
 - Las variantes se reportan lado a lado; ninguna reemplaza a la de itinerario.

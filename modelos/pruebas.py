@@ -75,6 +75,49 @@ def prueba_variantes():
     assert not C.PROHIBIDAS.intersection(prep.variables)
 
 
+def prueba_unir_clima():
+    """El clima se une por aeropuerto y día de salida, sin duplicar ni perder vuelos; lo que falta queda nulo."""
+    v = pd.DataFrame({"flight_id": [1, 2, 3], "origen": ["AAA", "BBB", "AAA"], "destino": ["BBB", "ZZZ", "BBB"],
+                      "fecha_id": [20190101, 20190101, 20190102]})
+    cl = pd.DataFrame({"iata": ["AAA", "BBB", "AAA"], "fecha_id": [20190101, 20190101, 20190103],
+                       **{c: [1.0, 2.0, 9.0] for c in C.CLIMA_BASE}})
+    u = C.unir_clima(v, cl)
+    assert u.flight_id.tolist() == [1, 2, 3]
+    assert u.lluvia_mm_origen.tolist()[:2] == [1.0, 2.0] and np.isnan(u.lluvia_mm_origen.iloc[2])
+    assert u.lluvia_mm_destino.iloc[0] == 2.0 and u.lluvia_mm_destino.iloc[1:].isna().all()
+    assert set(C.CLIMA) <= set(u.columns)
+    assert C.variables_extra("clima", 25) == C.CLIMA
+    try:
+        C.variables_extra("operativa_clima", 25)
+        raise AssertionError("la rotación del avión entró a la pregunta 25")
+    except ValueError:
+        pass
+    try:                                    # dos filas del mismo aeropuerto y día duplicarían vuelos
+        C.unir_clima(v, pd.concat([cl, cl.iloc[[0]]]))
+        raise AssertionError("no detectó clima duplicado")
+    except pd.errors.MergeError:
+        pass
+
+
+def prueba_elegir_estacion_clima():
+    """Se toma la primera estación candidata con datos suficientes; si ninguna llega, la de mayor cobertura."""
+    import descargar_clima as D
+    c = [("a", "A", 1.0, True), ("b", "B", 2.0, True), ("c", "C", 3.0, False)]
+    assert D.elegir(c, {"a": 0.1, "b": 0.9, "c": 1.0}.get) == (c[1], 0.9)
+    assert D.elegir(c, {"a": 0.1, "b": 0.5, "c": 0.2}.get) == (c[1], 0.5)
+    assert D.elegir(c, {"a": 0.0, "b": 0.0, "c": 0.0}.get) == (None, 0.0)
+    cerca = pd.DataFrame({"id": ["x", "y"], "nombre": ["X", "Y"], "lat": [10.0, 10.05], "lon": [20.0, 20.0]})
+    lejos = pd.DataFrame({"id": ["x", "z", "w"], "nombre": ["X", "Z", "W"], "lat": [10.0, 10.3, 12.0],
+                          "lon": [20.0, 20.0, 20.0]})
+    orden = D.candidatas(10.0, 20.0, cerca, lejos)
+    assert [o[0] for o in orden] == ["x", "y", "z"]        # w queda a más de KM_MAXIMA; x no se repite
+    assert [o[3] for o in orden] == [True, True, False]
+    crudo = pd.DataFrame({"DATE": ["2019-01-02"], "PRCP": ["3.6"], "WT03": ["    1"]})
+    n = D.normalizar(crudo).iloc[0]
+    assert n.fecha_id == 20190102 and np.isclose(n.lluvia_mm, 3.6) and n.tormenta == 1 and n.niebla == 0
+    assert np.isnan(n.viento_medio_ms)
+
+
 def prueba_deciles():
     y = np.array([1] * 10 + [0] * 90)
     t = C.tabla_deciles(y, np.linspace(1, 0, 100))          # puntaje perfecto
