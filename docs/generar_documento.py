@@ -527,10 +527,8 @@ p("El catálogo registraba el código OH solo como PSA Airlines, cuando en 2010 
   "checks.sql no funcionaba, porque el contenedor de la base no tiene acceso a esa carpeta. Además, la sección 5.3 daba a entender "
   "que las aerolíneas se unían por identificador numérico, y en realidad se unen por el código.")
 doc.add_heading("8.4 Fuentes y limitaciones", 2)
-p("La clasificación de las aerolíneas y la lista de eventos externos se prepararon primero con ayuda de la inteligencia artificial y "
-  "sin citar fuentes. El equipo no quedó conforme con ese punto, así que también se usó la inteligencia artificial para buscar "
-  "fuentes que las respaldaran. La categoría de Hawaiian Airlines queda como criterio del equipo, algunas clasificaciones y eventos "
-  "se apoyan en fuentes secundarias y los enlaces de los eventos todavía se tienen que revisar uno por uno.")
+p("Necesitaba verificar las fuentes porque salieron sin citarse. Se utilizó el complemento de IA de Copilot (Investigador) "
+  "para buscar fuentes que, al revisarlas, se pudieron respaldar.")
 
 # ------------------------------------------------------------------ 9
 doc.add_heading("9. Pendientes del Data Administrator", 1)
