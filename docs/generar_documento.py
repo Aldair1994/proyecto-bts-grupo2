@@ -368,7 +368,7 @@ p("Las fechas las armamos con fuentes de referencia general y las confirmamos co
   "aparece en el dato, se corrige o se descarta. El mismo contenido está en docs/eventos_externos.csv.")
 p("Como la primera versión de la lista no citaba fuentes, después buscamos un respaldo para cada evento con ayuda de inteligencia "
   "artificial. Los enlaces están en docs/fuentes_eventos.csv: la fuente principal es oficial en 21 eventos, de la empresa afectada "
-  "en 3 y secundaria en 6. Todavía falta abrirlos uno por uno y confirmar las fechas antes de darlos por verificados.")
+  "en 3 y secundaria en 6. El Data Administrator abrió y revisó los enlaces.")
 tabla(["Id", "Inicio", "Fin", "Tipo", "Evento", "Tratamiento"],
       [(e[0], e[1], e[2], e[3], e[4], e[6]) for e in EVENTOS], anchos=[1.0, 2.0, 2.0, 2.2, 5.6, 3.6], tam=7.5)
 p("Proponemos guardar esta tabla como ref_eventos_externos y unirla a dim_fecha con una columna es_evento (0/1) y otra evento_id. "
@@ -528,7 +528,7 @@ p("El catálogo registraba el código OH solo como PSA Airlines, cuando en 2010 
   "que las aerolíneas se unían por identificador numérico, y en realidad se unen por el código.")
 doc.add_heading("8.4 Fuentes y limitaciones", 2)
 p("Necesitaba verificar las fuentes porque salieron sin citarse. Se utilizó el complemento de IA de Copilot (Investigador) "
-  "para buscar fuentes que, al revisarlas, se pudieron respaldar.")
+  "y Claude para buscar fuentes que, al revisarlas, se pudieron respaldar.")
 
 # ------------------------------------------------------------------ 9
 doc.add_heading("9. Pendientes del Data Administrator", 1)
@@ -541,7 +541,6 @@ tabla(["Tarea", "Estado"], [
     ("Integrar los capítulos de Data Engineering y Data Analyst", "Hecho: capítulos 6 y 7"),
     ("Integrar el dashboard y sus capturas", "Pendiente"),
     ("Validar con el equipo las metas, la definición de periodo_covid y los eventos", "Pendiente"),
-    ("Abrir los enlaces de docs/fuentes_eventos.csv y confirmar fechas", "Pendiente"),
     ("Manifiesto con hash de los datos de NOAA", "Pendiente"),
     ("Reglas R01 a R13 dentro del ETL, con cuarentena", "Pendiente: hoy se verifican después de la carga con checks.sql"),
     ("Etiqueta de versión en Git", "Pendiente"),
