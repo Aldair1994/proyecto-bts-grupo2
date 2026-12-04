@@ -378,7 +378,7 @@ p("Una segunda auditoría con Copilot Researcher revisó las tormentas, los hura
   "E05 y E23 al impacto meteorológico documentado, y dividió los eventos que mezclaban fenómenos distintos: E09 (tormenta y frío ártico), "
   "E17 (Harvey, Irma y María), E20 (Florence y Michael) y E26 (dos tormentas de febrero de 2010). Por eso la tabla pasa de 30 a "
   "35 filas. E27 se corrigió a 11-13 de febrero, y E13, E15, E30, E08 y E16 quedaron confirmados. Como intervalo principal usamos "
-  "el impacto en Estados Unidos y no la vida completa del ciclón. Los enlaces nuevos están pendientes de revisión del Data Administrator.")
+  "el impacto en Estados Unidos y no la vida completa del ciclón. El Data Administrator revisó también los enlaces nuevos.")
 p("Quedan con reservas el fin de E12 y el intervalo de Delta en E14, que no tienen fuente primaria; la duración de 11 horas del apagón "
   "de E18; la fecha de fin de E10; y la recuperación de E05 del 31 de octubre al 2 de noviembre, que necesita una fuente de reapertura. "
   "De E08 y E16 no hay hora de normalización. Las cifras de cancelación de E26 a E30 salen de nuestros datos y no de esas fuentes.")
