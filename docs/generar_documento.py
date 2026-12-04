@@ -374,9 +374,14 @@ p("Como la primera versión de la lista no citaba fuentes, después buscamos un 
   "enlaces, y una auditoría posterior de las fechas, hecha con Copilot Researcher, corrigió cinco eventos: E06 (termina el 27 de abril de 2013), E10 (fin provisional "
   "el 13 de octubre de 2014), E19 (del 11 de enero al 25 de abril de 2018), E24 (caída de 96.1 % en abril de 2020 y emergencia "
   "proclamada el 13 de marzo) y E25 (julio es un corte analítico del equipo, no un inicio oficial).")
+p("Una segunda auditoría con Copilot Researcher revisó las tormentas, los huracanes y los incidentes de aeropuerto. Acortó E02, E03, E04, "
+  "E05 y E23 al impacto meteorológico documentado, y dividió los eventos que mezclaban fenómenos distintos: E09 (tormenta y frío ártico), "
+  "E17 (Harvey, Irma y María), E20 (Florence y Michael) y E26 (dos tormentas de febrero de 2010). Por eso la tabla pasa de 30 a "
+  "35 filas. E27 se corrigió a 11-13 de febrero, y E13, E15, E30, E08 y E16 quedaron confirmados. Como intervalo principal usamos "
+  "el impacto en Estados Unidos y no la vida completa del ciclón. Los enlaces nuevos están pendientes de revisión del Data Administrator.")
 p("Quedan con reservas el fin de E12 y el intervalo de Delta en E14, que no tienen fuente primaria; la duración de 11 horas del apagón "
-  "de E18; la fecha de fin de E10; y las tormentas E27 y E30, que no se confirmaron con una página meteorológica oficial. En E26 solo "
-  "está confirmado el 5 y 6 de febrero de 2010. Las cifras de cancelación de E26 a E30 salen de nuestros datos y no de esas fuentes.")
+  "de E18; la fecha de fin de E10; y la recuperación de E05 del 31 de octubre al 2 de noviembre, que necesita una fuente de reapertura. "
+  "De E08 y E16 no hay hora de normalización. Las cifras de cancelación de E26 a E30 salen de nuestros datos y no de esas fuentes.")
 tabla(["Id", "Inicio", "Fin", "Tipo", "Evento", "Tratamiento"],
       [(e[0], e[1], e[2], e[3], e[4], e[6]) for e in EVENTOS], anchos=[1.0, 2.0, 2.0, 2.2, 5.6, 3.6], tam=7.5)
 p("Proponemos guardar esta tabla como ref_eventos_externos y unirla a dim_fecha con una columna es_evento (0/1) y otra evento_id. "
