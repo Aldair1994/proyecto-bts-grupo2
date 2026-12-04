@@ -371,7 +371,7 @@ _tf = _fe["tipo_fuente"].value_counts()
 p("Como la primera versión de la lista no citaba fuentes, después buscamos un respaldo para cada evento con ayuda de inteligencia "
   f"artificial. Los enlaces están en docs/fuentes_eventos.csv: la fuente principal es oficial en {_tf.get('Oficial', 0)} eventos, de la "
   f"empresa afectada en {_tf.get('Empresa', 0)} y secundaria en {_tf.get('Secundaria', 0)}. El Data Administrator abrió y revisó los "
-  "enlaces, y una auditoría posterior de las fechas corrigió cinco eventos: E06 (termina el 27 de abril de 2013), E10 (fin provisional "
+  "enlaces, y una auditoría posterior de las fechas, hecha con Copilot Researcher, corrigió cinco eventos: E06 (termina el 27 de abril de 2013), E10 (fin provisional "
   "el 13 de octubre de 2014), E19 (del 11 de enero al 25 de abril de 2018), E24 (caída de 96.1 % en abril de 2020 y emergencia "
   "proclamada el 13 de marzo) y E25 (julio es un corte analítico del equipo, no un inicio oficial).")
 p("Quedan con reservas el fin de E12 y el intervalo de Delta en E14, que no tienen fuente primaria; la duración de 11 horas del apagón "
@@ -539,7 +539,7 @@ p("El catálogo registraba el código OH solo como PSA Airlines, cuando en 2010 
   "checks.sql no funcionaba, porque el contenedor de la base no tiene acceso a esa carpeta. Además, la sección 5.3 daba a entender "
   "que las aerolíneas se unían por identificador numérico, y en realidad se unen por el código.")
 doc.add_heading("8.4 Fuentes y limitaciones", 2)
-p("Necesitaba verificar las fuentes porque salieron sin citarse. Se utilizó el complemento de IA de Copilot (Investigador) "
+p("Necesitaba verificar las fuentes porque salieron sin citarse. Se utilizó el complemento de IA Copilot Researcher "
   "y Claude para buscar fuentes que, al revisarlas, se pudieron respaldar.")
 
 # ------------------------------------------------------------------ 9
