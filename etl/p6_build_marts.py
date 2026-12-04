@@ -15,7 +15,8 @@ log = get_logger("p6_build_marts")
 
 MARTS_SQL = SQL_DIR / "build" / "30_marts.sql"
 VISTAS = ["puntualidad_mensual_aerolinea", "aeropuerto_mensual", "patron_dia_hora",
-          "serie_diaria", "rutas_anual"]
+          "serie_diaria", "rutas_anual", "histograma_retraso_llegada",
+          "histograma_duracion_diferencia", "aerolinea_aeropuerto_anual"]
 
 
 def main() -> None:

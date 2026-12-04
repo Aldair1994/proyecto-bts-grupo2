@@ -13,6 +13,9 @@ Vistas materializadas que resumen los 67 millones de vuelos de `dw.fact_flights`
 | `mart.patron_dia_hora` | mes × día de la semana × hora programada | Mejor día y hora para volar, retraso acumulado en el día |
 | `mart.serie_diaria` | día | Feriados, caída y recuperación por COVID, días críticos (cruzar con `docs/eventos_externos.csv`) |
 | `mart.rutas_anual` | año × ruta (origen → destino) | Rutas más transitadas y su puntualidad, distancia vs. retraso |
+| `mart.histograma_retraso_llegada` | año × aerolínea × minuto de retraso de llegada | Histograma minuto a minuto (R4) y mediana del retraso típico (KPI-2) |
+| `mart.histograma_duracion_diferencia` | año × aerolínea × minuto de (duración real − programada) | Mediana de la diferencia entre duración real y programada (KPI-6) |
+| `mart.aerolinea_aeropuerto_anual` | año × aerolínea × aeropuerto × rol | Filtrar aerolínea y aeropuerto a la vez (R12) |
 
 ## Reglas
 
@@ -65,7 +68,28 @@ DIVIDE ( SUM ( puntualidad_mensual_aerolinea[suma_tiempo_programado_min] )
 
 `Colchón de horario` positivo significa que los vuelos duran menos de lo programado (pregunta 19, *schedule padding*).
 
+### Medianas desde los histogramas
+
+Las dos vistas de histograma guardan cuántos vuelos hubo en cada minuto. La mediana es el primer minuto donde el acumulado llega a la mitad de los vuelos, y respeta cualquier filtro del reporte. Ejemplo para KPI-2 (para KPI-6 se cambia la tabla por `histograma_duracion_diferencia`):
+
+```dax
+Mediana retraso llegada (min) =
+VAR _tabla = histograma_retraso_llegada
+VAR _total = SUM ( _tabla[vuelos] )
+VAR _minutos =
+    SUMMARIZE ( ALLSELECTED ( _tabla[minuto] ), _tabla[minuto] )
+VAR _acum =
+    ADDCOLUMNS ( _minutos, "@acum",
+        CALCULATE ( SUM ( histograma_retraso_llegada[vuelos] ),
+                    FILTER ( ALLSELECTED ( histograma_retraso_llegada[minuto] ),
+                             histograma_retraso_llegada[minuto] <= EARLIER ( histograma_retraso_llegada[minuto] ) ) ) )
+RETURN
+    MINX ( FILTER ( _acum, [@acum] >= _total / 2 ), histograma_retraso_llegada[minuto] )
+```
+
+El histograma agrupa los extremos: `-60` significa "60 min o más de adelanto" y `300` (o `180` en la diferencia de duración) significa ese valor o más. Si la mediana cae en un extremo, hay que revisar con `sql/analisis/`. Esta medida es la propuesta; hay que probarla contra `07_programado_vs_real.sql` antes de usarla.
+
 ## Lo que estas vistas NO tienen
 
-- **Medianas y percentiles:** no se pueden reconstruir a partir de sumas. Usar las consultas de `sql/analisis/` contra `dw.fact_flights`.
-- **Detalle por vuelo individual** y **por aerolínea dentro de un aeropuerto:** usar `dw.fact_flights` (en DirectQuery o con SQL).
+- **Medianas y percentiles en las otras vistas:** no se pueden reconstruir a partir de sumas. Para el retraso de llegada y la diferencia de duración usar los histogramas; para lo demás, las consultas de `sql/analisis/` contra `dw.fact_flights`.
+- **Detalle por vuelo individual** y **por mes dentro de aerolínea × aeropuerto** (el cruce es anual): usar `dw.fact_flights` (en DirectQuery o con SQL).
