@@ -72,5 +72,7 @@ Sube la version mayor porque cambio el esquema: capa nueva `mart` y columnas nue
 
 ### Cambiado
 - `categoria_retraso`: el valor `A tiempo` pasa a `Sin retraso` (0 minutos o menos).
+- `docs/eventos_externos.csv` (cambio menor de definicion): tras una auditoria de fechas, E06 termina el 2013-04-27, E10 queda con fin provisional el 2014-10-13, E19 va del 2018-01-11 al 2018-04-25, E24 pasa de ~95 % a 96.1 % y E25 se declara corte analitico del equipo.
+- `docs/fuentes_aerolineas.csv`: PSA, Endeavor y Republic quedan respaldadas por el sitio oficial de cada empresa; Hawaiian sigue como criterio del equipo.
 - Las consultas de analisis toman el tipo de aerolinea de `dw.dim_airline.tipo_aerolinea`.
 - Documento CRISP-DM: seis objetivos (antes cinco), tabla de capas con `mart`, seccion 5.3 corregida (las aerolineas se unen por codigo, no por identificador numerico) y pendientes al dia.

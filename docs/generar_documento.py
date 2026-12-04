@@ -366,9 +366,17 @@ p("Lo que de verdad mueve los datos son otras cosas: la pandemia de 2020, la sus
 p("Las fechas las armamos con fuentes de referencia general y las confirmamos con los datos: el script de calidad generó "
   "q_cancelaciones_diarias.csv, y un evento real tiene que verse como un pico de cancelaciones ese mismo día. Si una fecha no "
   "aparece en el dato, se corrige o se descarta. El mismo contenido está en docs/eventos_externos.csv.")
+_fe = pd.read_csv(B / "docs" / "fuentes_eventos.csv", encoding="utf-8-sig").drop_duplicates("id")
+_tf = _fe["tipo_fuente"].value_counts()
 p("Como la primera versión de la lista no citaba fuentes, después buscamos un respaldo para cada evento con ayuda de inteligencia "
-  "artificial. Los enlaces están en docs/fuentes_eventos.csv: la fuente principal es oficial en 21 eventos, de la empresa afectada "
-  "en 3 y secundaria en 6. El Data Administrator abrió y revisó los enlaces.")
+  f"artificial. Los enlaces están en docs/fuentes_eventos.csv: la fuente principal es oficial en {_tf.get('Oficial', 0)} eventos, de la "
+  f"empresa afectada en {_tf.get('Empresa', 0)} y secundaria en {_tf.get('Secundaria', 0)}. El Data Administrator abrió y revisó los "
+  "enlaces, y una auditoría posterior de las fechas corrigió cinco eventos: E06 (termina el 27 de abril de 2013), E10 (fin provisional "
+  "el 13 de octubre de 2014), E19 (del 11 de enero al 25 de abril de 2018), E24 (caída de 96.1 % en abril de 2020 y emergencia "
+  "proclamada el 13 de marzo) y E25 (julio es un corte analítico del equipo, no un inicio oficial).")
+p("Quedan con reservas el fin de E12 y el intervalo de Delta en E14, que no tienen fuente primaria; la duración de 11 horas del apagón "
+  "de E18; la fecha de fin de E10; y las tormentas E27 y E30, que no se confirmaron con una página meteorológica oficial. En E26 solo "
+  "está confirmado el 5 y 6 de febrero de 2010. Las cifras de cancelación de E26 a E30 salen de nuestros datos y no de esas fuentes.")
 tabla(["Id", "Inicio", "Fin", "Tipo", "Evento", "Tratamiento"],
       [(e[0], e[1], e[2], e[3], e[4], e[6]) for e in EVENTOS], anchos=[1.0, 2.0, 2.0, 2.2, 5.6, 3.6], tam=7.5)
 p("Proponemos guardar esta tabla como ref_eventos_externos y unirla a dim_fecha con una columna es_evento (0/1) y otra evento_id. "
@@ -378,13 +386,17 @@ doc.add_heading("3.7 Catálogo de aerolíneas", 2)
 p("BTS no clasifica a las aerolíneas, así que armamos un catálogo con las 22 que aparecen en los datos: tradicionales, de bajo costo "
   "y regionales. La clasificación es criterio del equipo a partir del modelo de negocio conocido de cada aerolínea, no una "
   "categoría oficial, y está en docs/catalogo_aerolineas.csv. Sirve para la pregunta de aerolíneas de bajo costo contra tradicionales.")
-p("Después buscamos fuentes para esa clasificación, con ayuda de inteligencia artificial. De las 22 aerolíneas, 18 tienen respaldo "
-  "en un informe del Inspector General del Departamento de Transporte (2012) o en el estudio de Hüschelrath y Müller (2011). "
-  "OH tiene respaldo parcial, porque el informe solo cubre a Comair y no a PSA. Endeavor (9E) y Republic (YX) se apoyan en una "
-  "fuente secundaria. Hawaiian no tiene respaldo en esas fuentes y su categoría de tradicional es criterio del equipo. También hay "
-  "que saber que las categorías cambian con el tiempo: un informe de la GAO de 2026 llama de ultra bajo costo a Spirit, Frontier y "
-  "Allegiant. El detalle por aerolínea está en docs/fuentes_aerolineas.csv. Las consultas de análisis y el dashboard toman el tipo "
-  "de este catálogo, así que un cambio aquí mueve sus resultados después de recargar la base.")
+_fa = pd.read_csv(B / "docs" / "fuentes_aerolineas.csv", encoding="utf-8-sig")
+_n_resp = int((_fa["respaldo"] == "Respaldada").sum())
+p("Después buscamos fuentes para esa clasificación, con ayuda de inteligencia artificial. De las 22 aerolíneas, "
+  f"{_n_resp} tienen respaldo: el informe del Inspector General del Departamento de Transporte (2012), el estudio de Hüschelrath y "
+  "Müller (2011) o, para PSA, Endeavor y Republic, el sitio oficial de la propia empresa, que es una página actual y no prueba cada "
+  "año. Hawaiian no tiene respaldo: ninguna fuente la declara tradicional, de bajo costo o híbrida, y su categoría es criterio del equipo.")
+p("Las categorías también cambian con el tiempo. Spirit describe su modelo como de ultra bajo costo en su informe anual de 2019, y un "
+  "informe de la GAO de 2026 le da esa etiqueta a Spirit, Frontier y Allegiant. Para Frontier y Allegiant no se encontró un documento de "
+  "la época que use esa etiqueta, así que el catálogo las deja como bajo costo, igual que a Spirit. El detalle por aerolínea está en "
+  "docs/fuentes_aerolineas.csv. Las consultas de análisis y el dashboard toman el tipo de este catálogo, así que un cambio aquí mueve "
+  "sus resultados después de recargar la base.")
 cat = pd.read_csv(B / "docs" / "catalogo_aerolineas.csv")
 tabla(["Código", "Aerolínea", "Tipo", "Años en los datos", "Vuelos", "Nota"],
       [(r.reporting_airline, r.nombre_comun, r.tipo_aerolinea,
