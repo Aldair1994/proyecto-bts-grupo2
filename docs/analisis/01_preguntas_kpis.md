@@ -78,7 +78,7 @@ cancelan los vuelos para priorizar acciones.
   2. ¿Se puede predecir qué vuelos se cancelarán con información disponible antes de la salida?
 - **KPI**: `pct_cancelados_sobre_programados` = cancelados / programados * 100 (KPI-3); `pct_desviados_sobre_programados` (KPI-8); en el modelo: precisión y recall de la clase "cancelado".
 - **Universo**: todos los vuelos programados (los cancelados no son "operados").
-- **Valor actual** (2010-2020, ver `04_hallazgos.md` 5.5): 1.94 % del periodo, 1.62 % antes de COVID, 5.99 % en 2020; desvío 0.23 %. **Meta propuesta (por validar con el equipo)**: (a) para alertar vuelo por vuelo: **recall >= 20 % con precisión >= 10 %**; (b) para ordenar el riesgo: que el 10 % de vuelos con mayor puntaje se cancele al menos **2 veces** el promedio. **Estado**: (a) **no cumplida** con datos de itinerario (recall 14.5 %, precisión 5.7 %); con clima observado la precisión sube a 27.0 % pero el recall queda en 16.0 % con el umbral elegido (la curva muestra que a recall 20 % la precisión ronda 24 %); (b) **cumplida** (2.6 veces: 4.75 % frente a 1.81 %). Ver `04_hallazgos.md` 5.8.
+- **Valor actual** (2010-2020, ver `04_hallazgos.md` 5.5): 1.94 % del periodo, 1.62 % antes de COVID, 5.99 % en 2020; desvío 0.23 %. **Meta propuesta (por validar con el equipo)**: (a) para alertar vuelo por vuelo: **recall >= 20 % con precisión >= 10 %**; (b) para ordenar el riesgo: que el 10 % de vuelos con mayor puntaje se cancele al menos **2 veces** el promedio. **Estado**: (a) **no cumplida** con datos de itinerario (recall 14.5 %, precisión 5.7 %); con clima observado y el umbral de F1 máximo la precisión sube a 27.0 % pero el recall queda en 16.0 %; **cumplida** con el umbral alternativo fijado en validación para recall >= 30 % (prueba 2019: recall 20.5 %, precisión 23.6 %, `modelos/resultados/clima/umbrales_p25.csv`), que es un techo por usar clima observado; (b) **cumplida** (2.6 veces: 4.75 % frente a 1.81 %). Ver `04_hallazgos.md` 5.8.
 - **Consultas**: `06_cancelaciones.sql` (6.1 a 6.9); plan del modelo en `03_plan_modelos.md`.
 
 ### Objetivo 6. Cuantificar el efecto de COVID-19 en 2020
@@ -147,15 +147,15 @@ Todas las tarjetas, gráficos y tablas del dashboard deben usar estas definicion
 | KPI | Nombre en SQL | Fórmula | Universo (denominador) | Dónde se calcula |
 |---|---|---|---|---|
 | KPI-1 Puntualidad | `pct_a_tiempo_sobre_operados` | `count(estado_vuelo='A tiempo') / count(operados) * 100` | vuelos operados (no cancelados ni desviados) | 02, 03, 04, 08 |
-| KPI-2 Retraso de llegada típico | `mediana_retraso_llegada_min` | `percentile_cont(0.5)` de `retraso_llegada` | vuelos operados con `retraso_llegada` no nulo | 02, 04, 07 |
+| KPI-2 Retraso de llegada típico | `mediana_retraso_llegada_min` | `percentile_cont(0.5)` de `retraso_llegada` | vuelos operados con `retraso_llegada` no nulo | 02, 04, 07; dashboard: `mart.histograma_retraso_llegada` (medida DAX de `docs/marts.md`, conciliada en `05_conciliacion_marts.md`) |
 | KPI-3 Cancelación | `pct_cancelados_sobre_programados` | `count(cancelado) / count(*) * 100` | todos los vuelos programados | 02, 04, 06, 08 |
 | KPI-4 Salida retrasada | `pct_salida_retrasada_15_sobre_operados` | `count(retraso_salida_15) / count(retraso_salida_15 no nulo) * 100` | vuelos operados | 03 |
 | KPI-5 Participación de causa | `pct_<causa>_sobre_min_retraso_15` | `sum(minutos causa) / sum(minutos de las 5 causas) * 100` | operados con `retraso_llegada >= 15` | 05, 08 |
-| KPI-6 Duración real vs. programada | `mediana_diferencia_real_menos_programado_min` | `percentile_cont(0.5)` de `tiempo_real - tiempo_programado` | operados con ambos tiempos > 0 | 07 |
+| KPI-6 Duración real vs. programada | `mediana_diferencia_real_menos_programado_min` | `percentile_cont(0.5)` de `tiempo_real - tiempo_programado` | operados con ambos tiempos > 0 | 07; dashboard: `mart.histograma_duracion_diferencia` (misma medida DAX) |
 | KPI-7 Volumen | `vuelos_programados`, `variacion_vuelos_pct_vs_2019` | `count(*)`; `(v2020 - v2019) / v2019 * 100` por mes | todos los vuelos programados | 01, 04, 08 |
 | KPI-8 Desvío | `pct_desviados_sobre_programados` | `count(desviado) / count(*) * 100` | todos los vuelos programados | 02, 06 |
 
-Reglas de visualización: ranking de aerolíneas por tipo (regional / bajo costo / tradicional); rankings de aeropuertos con mínimo de vuelos indicado en la nota del gráfico; 2020 señalado con `periodo_covid`; mapa con aviso "aeropuertos sin coordenadas" mientras falten.
+Reglas de visualización: ranking de aerolíneas por tipo (regional / bajo costo / tradicional); rankings de aeropuertos con mínimo de vuelos indicado en la nota del gráfico; 2020 señalado con `periodo_covid`; mapa por aeropuerto con las coordenadas de `data/lookups/airport_coords.csv` (394 de 394; Guam queda fuera del encuadre, indicarlo en la nota).
 
 ## 6. Estado de las consultas
 
