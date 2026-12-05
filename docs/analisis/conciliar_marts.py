@@ -3,6 +3,9 @@ exportados de las vistas mart (docs/mart_*.csv) que usa el dashboard.
 
 Para cada KPI recalcula el valor desde las sumas del mart (como lo haría una medida DAX:
 dividir sumas, nunca promediar porcentajes) y lo compara con el CSV de la consulta.
+Las medianas y percentiles se reconstruyen desde las vistas de histograma (una fila por
+minuto) con la misma regla que percentile_cont de Postgres, y además con la regla de la
+medida DAX propuesta en docs/marts.md (primer minuto donde el acumulado llega a la mitad).
 
 Uso (desde la raíz del repo):
     python3 docs/analisis/conciliar_marts.py sql/analisis/resultados/20261127_completo
@@ -31,6 +34,35 @@ def cargar_resultados(carpeta: Path) -> dict:
 
 def pct(num, den):
     return 100.0 * num / den
+
+
+def percentil_hist(df, p, col_minuto="minuto", col_vuelos="vuelos"):
+    """percentile_cont(p) reconstruido desde un histograma (minuto entero, vuelos por minuto).
+    Misma regla que Postgres: posición p*(N-1) sobre los valores ordenados, interpolando
+    entre los dos vecinos. Exacto mientras el percentil no caiga en los extremos recortados
+    (-60 y 300 o 180), que agrupan "ese valor o más"."""
+    h = df.groupby(col_minuto)[col_vuelos].sum().sort_index()
+    n = int(h.sum())
+    if n == 0:
+        return float("nan")
+    acum = h.cumsum().to_numpy()
+    minutos = h.index.to_numpy()
+    pos = p * (n - 1)
+    lo, hi = int(pos // 1), int(-(-pos // 1))
+    v_lo = minutos[(acum > lo).argmax()]
+    v_hi = minutos[(acum > hi).argmax()]
+    return float(v_lo + (pos - lo) * (v_hi - v_lo))
+
+
+def mediana_dax(df, col_minuto="minuto", col_vuelos="vuelos"):
+    """Regla de la medida DAX de docs/marts.md: primer minuto cuyo acumulado llega a N/2."""
+    h = df.groupby(col_minuto)[col_vuelos].sum().sort_index()
+    acum = h.cumsum()
+    return float(acum.index[(acum >= h.sum() / 2).argmax()])
+
+
+def por_grupo(df, claves, fn, **kw):
+    return df.groupby(claves).apply(lambda g: fn(g, **kw), include_groups=False)
 
 
 filas = []
@@ -62,6 +94,9 @@ def main(carpeta: str) -> int:
     ph = pd.read_csv(DOCS / "mart_patron_dia_hora.csv")
     sd = pd.read_csv(DOCS / "mart_serie_diaria.csv")
     ra = pd.read_csv(DOCS / "mart_rutas_anual.csv")
+    hr = pd.read_csv(DOCS / "mart_histograma_retraso_llegada.csv")
+    hd = pd.read_csv(DOCS / "mart_histograma_duracion_diferencia.csv")
+    aa = pd.read_csv(DOCS / "mart_aerolinea_aeropuerto_anual.csv")
     precovid = lambda df: df[df["anio"] * 100 + df["mes"] <= 202002]
 
     # --- A. Conteos por año: 01/1.1 contra los cinco marts --------------------------------
@@ -195,6 +230,94 @@ def main(carpeta: str) -> int:
         "comparados": int(len(sin)), "sin_pareja": 0,
         "dif_max": f"{n_sin} sin coordenadas", "peor_caso": "",
         "resultado": "OK" if n_sin == 0 else "PENDIENTE",
+    })
+
+    # --- K. Histograma del retraso de llegada: medianas y percentiles (01/1.7, 07/7.7, 02/2.1, 08/8.2)
+    TOL_MIN = 0.05      # las consultas redondean la mediana a 1 decimal
+    q = r["1.7"].iloc[0]
+    filas.append({
+        "revision": "1.7 vuelos con retraso de llegada vs histograma_retraso_llegada (suma de vuelos)",
+        "comparados": 1, "sin_pareja": 0,
+        "dif_max": f"{abs(int(q.vuelos_operados) - int(hr.vuelos.sum()))} vuelos", "peor_caso": "",
+        "resultado": "OK" if int(q.vuelos_operados) == int(hr.vuelos.sum()) else "DIFERENCIA",
+    })
+    for nombre, p in [("p01", 0.01), ("p25", 0.25), ("mediana", 0.50), ("p75", 0.75), ("p95", 0.95), ("p99", 0.99)]:
+        revisar(f"1.7 {nombre} del retraso de llegada, periodo completo (histograma)",
+                pd.Series([float(q[nombre])], index=["2010-2020"]),
+                pd.Series([percentil_hist(hr, p)], index=["2010-2020"]), TOL_MIN, "min",
+                nota="p999, mínimo y máximo no se reconstruyen: el histograma recorta en -60 y 300." if nombre == "p99" else "")
+    q = r["7.7"].set_index("anio")
+    revisar("7.7 vuelos por año vs histograma_retraso_llegada", q.vuelos_operados, hr.groupby("anio").vuelos.sum(), TOL_CONTEO, "vuelos")
+    for col, p in [("mediana_min", 0.50), ("p75_min", 0.75), ("p90_min", 0.90), ("p95_min", 0.95), ("p99_min", 0.99)]:
+        revisar(f"7.7 {col} del retraso de llegada por año (histograma)", q[col],
+                por_grupo(hr, "anio", percentil_hist, p=p), TOL_MIN, "min")
+    q = r["2.1"].set_index("codigo")
+    med = por_grupo(hr, "aerolinea_codigo", percentil_hist, p=0.5)
+    revisar("2.1 mediana del retraso de llegada por aerolínea (histograma, percentile_cont)",
+            q.mediana_retraso_llegada_min, med, TOL_MIN, "min")
+    revisar("2.1 mediana por aerolínea: medida DAX (primer minuto con acumulado >= N/2) vs consulta",
+            q.mediana_retraso_llegada_min, por_grupo(hr, "aerolinea_codigo", mediana_dax), 0.5, "min",
+            nota="La medida DAX toma el valor inferior cuando N es par; percentile_cont promedia los dos centrales (difiere hasta 0.5 min).")
+    q = r["8.2"]
+    q = q[q.anio == 2020].set_index("periodo_covid").mediana_retraso_llegada_min
+    h20 = hr[hr.anio == 2020]
+    revisar("8.2 mediana del retraso de llegada 2020 por periodo_covid (histograma)", q,
+            por_grupo(h20, "periodo_covid", percentil_hist, p=0.5), TOL_MIN, "min",
+            nota="2019 no se compara: el histograma es anual y 8.2 lo parte en ene-feb y mar-dic.")
+
+    # --- L. Histograma de la diferencia de duración (07/7.4) ----------------------------
+    q = r["7.4"].set_index("aerolinea")
+    revisar("7.4 vuelos con ambos tiempos > 0 por aerolínea vs histograma_duracion_diferencia",
+            q.vuelos_operados, hd.groupby("aerolinea_codigo").vuelos.sum(), TOL_CONTEO, "vuelos")
+    revisar("7.4 mediana de (real - programado) por aerolínea (histograma, percentile_cont)",
+            q.mediana_diferencia_real_menos_programado_min,
+            por_grupo(hd, "aerolinea_codigo", percentil_hist, p=0.5), TOL_MIN, "min")
+    revisar("7.4 mediana por aerolínea: medida DAX vs consulta",
+            q.mediana_diferencia_real_menos_programado_min,
+            por_grupo(hd, "aerolinea_codigo", mediana_dax), 0.5, "min",
+            nota="Misma diferencia de definición que en 2.1.")
+    q = r["7.1"].groupby("anio").vuelos_operados.sum()
+    revisar("7.1 vuelos con ambos tiempos > 0 por año vs histograma_duracion_diferencia",
+            q, hd.groupby("anio").vuelos.sum(), TOL_CONTEO, "vuelos",
+            nota="Las medianas mensuales de 7.1 no se comparan: el histograma es anual.")
+
+    # --- M. Cruce aerolínea x aeropuerto (01/1.1, 02/2.1, 2.2, 03/3.1, 3.2, 3.4) ------------
+    q = r["1.1"].groupby("anio")[["vuelos_programados", "cancelados", "desviados", "operados"]].sum()
+    for rol in ["Origen", "Destino"]:
+        g = aa[aa.rol == rol].groupby("anio")
+        for col_q, col_m in zip(["vuelos_programados", "cancelados", "desviados", "operados"],
+                                ["vuelos_programados", "vuelos_cancelados", "vuelos_desviados", "vuelos_operados"]):
+            revisar(f"1.1 {col_q} por año vs aerolinea_aeropuerto_anual ({rol})", q[col_q], g[col_m].sum(), TOL_CONTEO, "vuelos")
+    ao = aa[aa.rol == "Origen"]
+    g = ao.groupby("aerolinea_codigo")[["vuelos_programados", "vuelos_cancelados", "vuelos_operados", "vuelos_a_tiempo"]].sum()
+    q = r["2.1"].set_index("codigo")
+    revisar("2.1 vuelos operados por aerolínea (aerolinea_aeropuerto_anual)", q.vuelos_operados, g.vuelos_operados, TOL_CONTEO, "vuelos")
+    revisar("2.1 % a tiempo por aerolínea (aerolinea_aeropuerto_anual)", q.pct_a_tiempo_sobre_operados,
+            pct(g.vuelos_a_tiempo, g.vuelos_operados), TOL_PP, "pp")
+    g = ao.groupby(["aerolinea_codigo", "anio"])[["vuelos_programados", "vuelos_cancelados", "vuelos_operados", "vuelos_a_tiempo"]].sum()
+    q = r["2.2"].set_index(["codigo", "anio"])
+    revisar("2.2 % a tiempo por aerolínea y año (aerolinea_aeropuerto_anual)", q.pct_a_tiempo_sobre_operados,
+            pct(g.vuelos_a_tiempo, g.vuelos_operados), TOL_PP, "pp")
+    revisar("2.2 % cancelados por aerolínea y año (aerolinea_aeropuerto_anual)", q.pct_cancelados_sobre_programados,
+            pct(g.vuelos_cancelados, g.vuelos_programados), TOL_PP, "pp")
+    o = ao.groupby("codigo_iata")[["vuelos_operados", "vuelos_retrasados_15", "n_con_dato_15", "vuelos_a_tiempo"]].sum()
+    d = aa[aa.rol == "Destino"].groupby("codigo_iata")[["vuelos_operados", "vuelos_a_tiempo"]].sum()
+    q = r["3.1"].set_index("codigo_iata")
+    revisar("3.1 % salida retrasada 15 por aeropuerto de origen (aerolinea_aeropuerto_anual)",
+            q.pct_salida_retrasada_15_sobre_operados, pct(o.vuelos_retrasados_15, o.n_con_dato_15).reindex(q.index), TOL_PP, "pp")
+    q = r["3.2"].set_index("codigo_iata")
+    revisar("3.2 % a tiempo por aeropuerto de destino (aerolinea_aeropuerto_anual)",
+            q.pct_a_tiempo_sobre_operados, pct(d.vuelos_a_tiempo, d.vuelos_operados).reindex(q.index), TOL_PP, "pp")
+    q = r["3.4"].set_index("codigo_iata")
+    revisar("3.4 (mapa) % a tiempo desde origen, todos los aeropuertos (aerolinea_aeropuerto_anual)",
+            q.pct_a_tiempo_sobre_operados_desde_origen, pct(o.vuelos_a_tiempo, o.vuelos_operados).reindex(q.index), TOL_PP, "pp")
+    mismo = (aa.groupby("aerolinea_codigo").tipo_aerolinea.first().str.lower()
+             == pm.groupby("aerolinea_codigo").tipo_aerolinea.first().str.lower())
+    filas.append({
+        "revision": "tipo de aerolínea: aerolinea_aeropuerto_anual vs puntualidad_mensual_aerolinea",
+        "comparados": int(len(mismo)), "sin_pareja": 0,
+        "dif_max": f"{int((~mismo).sum())} distintos", "peor_caso": ", ".join(mismo.index[~mismo]),
+        "resultado": "OK" if mismo.all() else "DIFERENCIA",
     })
 
     tabla = pd.DataFrame(filas)
