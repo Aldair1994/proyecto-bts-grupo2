@@ -15,12 +15,34 @@ from docx.shared import Cm, Pt, RGBColor
 
 B = Path(__file__).resolve().parent.parent   # raiz del repo
 sys.path.insert(0, str(B / "calidad"))
-from diccionario import CAMPOS, EVENTOS, LOOKUPS, REGLAS  # noqa: E402
+from diccionario import CAMPOS, DERIVADOS, DESC_MART, EVENTOS, LOOKUPS, REGLAS, VISTAS_MART, VISTAS_MART_NUEVAS  # noqa: E402
 
 OUT = B / "docs" / "Documento_CRISP-DM_Grupo2.docx"
 (B / "docs").mkdir(exist_ok=True)
-pd.DataFrame(EVENTOS, columns=["id", "inicio", "fin", "tipo", "evento", "alcance", "tratamiento"]
-             ).to_csv(B / "docs" / "eventos_externos.csv", index=False, encoding="utf-8-sig")
+_ev = pd.DataFrame(EVENTOS, columns=["id", "inicio", "fin", "tipo", "evento", "alcance", "tratamiento"])
+
+# fin_impacto_operativo: ultimo dia, despues de fin, en que la tasa NACIONAL de cancelacion diaria sigue por encima del
+# percentil 90 de 2010-2019. Solo eventos de clima y con tope de 7 dias. En tormentas seguidas (A/B) el impacto de A llega hasta el de B.
+# Es un dato empirico de contexto (BTS, regla del equipo), no un filtro de exclusion.
+_sd = pd.read_csv(B / "docs" / "mart_serie_diaria.csv", parse_dates=["fecha"])
+_sd["tasa"] = _sd["vuelos_cancelados"] / _sd["vuelos_programados"] * 100
+UMBRAL_CANCEL = float(_sd.loc[_sd["anio"] < 2020, "tasa"].quantile(0.9))
+_tasa = _sd.set_index("fecha")["tasa"]
+
+
+def _fin_operativo(r):
+    if r["tipo"] != "Clima":
+        return ""
+    fin = pd.Timestamp(r["fin"])
+    tope = fin + pd.Timedelta(days=7)
+    cur = fin
+    while cur < tope and _tasa.get(cur + pd.Timedelta(days=1), 0) >= UMBRAL_CANCEL:
+        cur += pd.Timedelta(days=1)
+    return cur.strftime("%Y-%m-%d")
+
+
+_ev["fin_impacto_operativo"] = _ev.apply(_fin_operativo, axis=1)
+_ev.to_csv(B / "docs" / "eventos_externos.csv", index=False, encoding="utf-8-sig")
 
 import importlib.util  # noqa: E402
 
@@ -35,6 +57,17 @@ N_RAW = len(RAW_MAP)
 pd.DataFrame([c + (RAW_MAP.get(c[0], "no se carga"),) for c in CAMPOS],
              columns=["campo_bts", "tipo_sql", "categoria_bts", "descripcion", "unidad_formato", "nulos_esperados", "uso", "columna_en_raw_flights"]
              ).to_csv(B / "docs" / "diccionario_datos.csv", index=False, encoding="utf-8-sig")
+
+# Diccionario de datos derivados: las columnas de las vistas mart salen del encabezado de sus CSV.
+_derivados = []
+for _v in VISTAS_MART:
+    for _c in pd.read_csv(B / "docs" / f"mart_{_v}.csv", nrows=0).columns:
+        _derivados.append((f"mart.{_v}", _c, DESC_MART[_c], "sql/build/30_marts.sql"))
+for _v, _cols in VISTAS_MART_NUEVAS.items():
+    for _c in _cols:
+        _derivados.append((f"mart.{_v}", _c, DESC_MART[_c], "sql/build/30_marts.sql"))
+pd.DataFrame(_derivados + DERIVADOS, columns=["conjunto", "campo", "descripcion", "origen"]
+             ).to_csv(B / "docs" / "diccionario_derivados.csv", index=False, encoding="utf-8-sig")
 
 doc = Document()
 s = doc.sections[0]
@@ -138,13 +171,9 @@ doc.add_page_break()
 
 # ------------------------------------------------------------------ 1
 doc.add_heading("1. Cómo leer este documento", 1)
-p("Este es el documento formal CRISP-DM del grupo 2, y quien lo lidera es el Data Administrator. Aquí queda todo lo que "
-  "le toca a ese rol: el diccionario de datos, los metadatos, las reglas de calidad, el versionado y el gobierno. También "
-  "dejamos redactado el borrador de Business Understanding y los lineamientos de preparación, para que los demás perfiles "
-  "(BI Analyst, Data Analyst y Data Engineering) los completen con sus hallazgos, su modelo y su dashboard sin tener que "
-  "empezar de cero.")
-p("Los apartados que dependen de correr el pipeline sobre los datos reales aparecen marcados como pendientes. Cuando se "
-  "descarguen los 132 archivos mensuales y corra el script de calidad, esas tablas se llenan solas al regenerar el documento.")
+p("Este es el documento formal CRISP-DM del grupo 2, y quien lo lidera es el Data Administrator. Los capítulos 1 a 5 son de ese "
+  "rol: Business Understanding, diccionario de datos, metadatos, calidad, gobierno y lineamientos de preparación. El capítulo 6 "
+  "es de Data Engineering y el 7 del Data Analyst. Al final van el uso de inteligencia artificial y los pendientes del Data Administrator.")
 tabla(["Fase CRISP-DM", "Peso", "Qué aporta el Data Administrator"], [
     ("Business Understanding", "10 %", "Redacción del documento, supuestos, riesgos y restricciones de datos"),
     ("Data Understanding", "15 %", "Inventario de fuentes, diccionario de datos, informe de calidad"),
@@ -162,13 +191,15 @@ p("Un retraso en un vuelo le cuesta tiempo al pasajero y plata a la aerolínea y
   "lee completos. Nuestro trabajo es convertir once años de ese reporte (2010 a 2020) en un modelo ordenado y en un tablero que "
   "responda dónde, cuándo y con quién se atrasan más los vuelos. Los usuarios del resultado son un analista de operaciones de "
   "una aerolínea o de un aeropuerto, y un pasajero frecuente que quiere decidir con qué aerolínea y a qué hora viajar.")
-p("Escogimos cinco objetivos, uno más de los cuatro mínimos que pide el curso:")
-tabla(["Id", "Objetivo", "Indicador y meta de referencia"], [
-    ("O1", "Identificar los aeropuertos con mayor incidencia de retrasos", "Porcentaje de salidas con 15 minutos o más de retraso por aeropuerto, ranking de los 20 peores con al menos 10 mil operaciones al año"),
-    ("O2", "Determinar patrones estacionales en los vuelos", "Retraso promedio y porcentaje de vuelos retrasados por mes, día de la semana y franja horaria"),
-    ("O3", "Calcular qué aerolíneas tienen mejor desempeño puntual", "Porcentaje de llegadas a tiempo (menos de 15 minutos de retraso) por aerolínea y año"),
-    ("O4", "Analizar el impacto del clima y la geografía en los retrasos", "Participación de WeatherDelay y NASDelay en los minutos totales de retraso, por estado y región"),
-    ("O5", "Medir el efecto de las cancelaciones y desviaciones", "Tasa de cancelación y de desvío por causa (A, B, C, D) y por año, con corte especial en 2020"),
+p("Trabajamos seis objetivos, dos más de los cuatro mínimos que pide el curso. Las metas que propone el Data Analyst y su estado "
+  "están en el capítulo 7, todavía por validar con el equipo.")
+tabla(["Id", "Objetivo", "Indicador de referencia"], [
+    ("O1", "Identificar los aeropuertos con mayor incidencia de retrasos", "Porcentaje de salidas con 15 minutos o más de retraso por aeropuerto y puntualidad de llegada por destino"),
+    ("O2", "Determinar patrones estacionales en los vuelos", "Puntualidad y retraso por mes, día de la semana, franja horaria y feriado"),
+    ("O3", "Calcular qué aerolíneas tienen mejor desempeño puntual", "Porcentaje de llegadas a tiempo (menos de 15 minutos de retraso) por aerolínea, separado por tipo"),
+    ("O4", "Analizar el impacto del clima y la geografía en los retrasos", "Participación de cada causa en los minutos de retraso, por mes, estado y distancia"),
+    ("O5", "Reducir la incertidumbre sobre cancelaciones y desvíos", "Tasa de cancelación y de desvío; precisión y recall del modelo de cancelación"),
+    ("O6", "Cuantificar el efecto de COVID-19 en 2020", "Variación de vuelos, cancelación y puntualidad de 2020 frente a los mismos meses de 2019"),
 ], anchos=[1.1, 6.4, 8.5])
 doc.add_heading("2.2 Definición oficial de los KPI iniciales", 2)
 p("Dejamos cada KPI definido una sola vez, con su fórmula, para que el modelo, el dashboard y el informe digan lo mismo. "
@@ -217,7 +248,7 @@ tabla(["Riesgo o supuesto", "Impacto", "Mitigación"], [
     ("2020 es atípico por la pandemia", "Alto: sesga tendencias y los modelos", "Descargar 2020 completo, perfilarlo aparte, reportar con y sin ese año y usar dim_fecha.periodo_covid como variable"),
     ("Cambios de definición de columnas en el período", "Bajo", "Comparar esquemas mensuales antes de cargar"),
 ], anchos=[5.6, 4.4, 6.0])
-doc.add_heading("2.4 Plan de trabajo por rol", 2)
+doc.add_heading("2.6 Plan de trabajo por rol", 2)
 tabla(["Entregable de fase", "Responsable principal", "Apoyo"], [
     ("Documento Business Understanding, Canvas Data Product", "Data Administrator", "BI Analyst"),
     ("Inventario de fuentes, diccionario, informe de calidad", "Data Administrator", "Data Analyst (EDA)"),
@@ -226,7 +257,7 @@ tabla(["Entregable de fase", "Responsable principal", "Apoyo"], [
     ("KPI, wireframes y dashboard", "BI Analyst", "Data Administrator (definiciones)"),
     ("Hallazgos, insights y modelos (3 mínimos)", "Data Analyst", "Todo el equipo"),
 ], anchos=[7.0, 4.6, 4.4])
-doc.add_heading("2.6 Canvas Data Product", 2)
+doc.add_heading("2.7 Canvas Data Product", 2)
 tabla(["Bloque", "Contenido"], [
     ("Usuarios", "Analistas de operaciones de aerolíneas y aeropuertos; pasajeros frecuentes"),
     ("Problema", "Los retrasos se reportan en archivos enormes y no se ven patrones sin un modelo ordenado"),
@@ -244,8 +275,8 @@ tabla(["Fuente", "Contenido", "Cobertura", "Método de obtención"], [
     ("BTS TranStats, On-Time Reporting Carrier", f"Un registro por vuelo, 109 columnas; el pipeline carga {N_RAW} en raw.flights", "Enero 2010 a diciembre 2020, 132 archivos mensuales", "Descarga mensual con etl/p1_download.py. El manifiesto con hash SHA-256 de cada archivo está en docs/manifiesto_fuente.csv"),
     ("BTS Get Lookup Table", "Descripción de aerolíneas, aeropuertos y causas de cancelación", "Vigente al día de descarga", "etl/p4_load_reference.py baja las de aerolíneas y aeropuertos; la descarga manual desde la interfaz BTS queda como respaldo (ver README)"),
     ("Feriados federales de EE. UU.", "Fechas de feriados", "2010 a 2020", "Se carga en el esquema ref con etl/p4_load_reference.py"),
-    ("Lista de aeropuertos FAA (opcional)", "Coordenadas y zona horaria", "Vigente", "Descarga pública, se versiona su fecha"),
-    ("Clima (opcional)", "Condiciones por aeropuerto y día", "2010 a 2020", "Fuente pública por definir con el Data Analyst"),
+    ("OurAirports y timezonefinder", "Coordenadas y zona horaria de los 394 aeropuertos", "Cargadas el 29 de noviembre de 2026", "Versionadas en data/lookups/airport_coords.csv"),
+    ("NOAA GHCN-Daily", "Clima diario por estación cercana a cada aeropuerto; solo se usa en los modelos", "2010 a 2020, descargado el 30 de noviembre de 2026", "modelos/descargar_clima.py; la asignación de estaciones está en data/lookups/airport_estacion_clima.csv"),
 ], anchos=[3.8, 4.6, 3.8, 3.8])
 p("El BTS publica estos datos en dominio público y los reportan las aerolíneas con al menos 1 % de los ingresos nacionales de "
   "pasajeros, así que no cubre a las aerolíneas pequeñas. Es una limitación que mencionamos en las conclusiones.")
@@ -263,6 +294,22 @@ for cat, campos in cats.items():
           [(c[0], c[1], c[3], c[4], c[5], RAW_MAP.get(c[0], "no se carga")) for c in campos], anchos=[3.2, 1.8, 4.8, 2.0, 2.2, 2.6], tam=7.5)
 doc.add_heading("Tablas Get Lookup y su destino", 3)
 tabla(["Lookup BTS", "Se une con", "Destino en el modelo"], LOOKUPS, anchos=[4.0, 6.5, 5.5])
+doc.add_heading("Datos derivados y complementarios", 3)
+p("Además de los campos de BTS, el proyecto usa datos que se calculan o que vienen de otras fuentes. Sus columnas están descritas "
+  "una por una en docs/diccionario_derivados.csv.")
+tabla(["Conjunto", "Grano", "Uso"], [
+    ("mart.puntualidad_mensual_aerolinea", "Mes y aerolínea", "Dashboard e informe"),
+    ("mart.aeropuerto_mensual", "Mes, aeropuerto y rol", "Dashboard y mapa"),
+    ("mart.patron_dia_hora", "Mes, día de la semana y hora", "Dashboard"),
+    ("mart.serie_diaria", "Día", "Dashboard"),
+    ("mart.rutas_anual", "Año y ruta", "Dashboard"),
+    ("mart.histograma_retraso_llegada", "Año, aerolínea y minuto de retraso", "Dashboard (R4, KPI-2)"),
+    ("mart.histograma_duracion_diferencia", "Año, aerolínea y minuto de diferencia de duración", "Dashboard (KPI-6)"),
+    ("mart.aerolinea_aeropuerto_anual", "Año, aerolínea, aeropuerto y rol", "Dashboard (R12)"),
+    ("Coordenadas y zona horaria", "Aeropuerto", "dim_airport, mapa y asignación de estaciones"),
+    ("Clima diario de NOAA", "Aeropuerto y día", "Modelos de las preguntas 24 y 25; no está en la base"),
+], anchos=[6.0, 4.4, 5.6])
+
 doc.add_heading("3.3 Metadatos técnicos y de negocio", 2)
 tabla(["Metadato", "Valor"], [
     ("Nombre del conjunto", "bts_ontime_g2_2010_2020"),
@@ -275,6 +322,11 @@ tabla(["Metadato", "Valor"], [
     ("Clasificación", "Público, sin datos personales"),
     ("Licencia y cita", "Dominio público; se cita como Bureau of Transportation Statistics (2024), TranStats Data Library"),
 ], anchos=[5.0, 11.0])
+p("Fuentes complementarias:")
+tabla(["Fuente", "Condiciones y cita", "Cómo queda registrada la versión"], [
+    ("OurAirports", "Dominio público, según lo anotado por Data Engineering", "El CSV resultante está versionado en Git"),
+    ("NOAA GHCN-Daily", "El archivo readme del conjunto no declara una licencia; pide citar a Menne et al. (2012) y el conjunto de datos", "Fecha de descarga 30 de noviembre de 2026. Los datos no se suben y todavía no hay manifiesto con hash, así que una descarga posterior podría no coincidir"),
+], anchos=[3.2, 6.4, 6.4])
 doc.add_heading("3.4 Observaciones sobre la fuente que afectan el análisis", 2)
 lista([
     "Las horas vienen en hora local y en formato hhmm como entero. Medianoche puede aparecer como 2400 y las horas menores a 1000 pierden el cero a la izquierda.",
@@ -342,6 +394,30 @@ p("Lo que de verdad mueve los datos son otras cosas: la pandemia de 2020, la sus
 p("Las fechas las armamos con fuentes de referencia general y las confirmamos con los datos: el script de calidad generó "
   "q_cancelaciones_diarias.csv, y un evento real tiene que verse como un pico de cancelaciones ese mismo día. Si una fecha no "
   "aparece en el dato, se corrige o se descarta. El mismo contenido está en docs/eventos_externos.csv.")
+_fe = pd.read_csv(B / "docs" / "fuentes_eventos.csv", encoding="utf-8-sig").drop_duplicates("id")
+_tf = _fe["tipo_fuente"].value_counts()
+p("Como la primera versión de la lista no citaba fuentes, después buscamos un respaldo para cada evento con ayuda de inteligencia "
+  f"artificial. Los enlaces están en docs/fuentes_eventos.csv: la fuente principal es oficial en {_tf.get('Oficial', 0)} eventos, de la "
+  f"empresa afectada en {_tf.get('Empresa', 0)} y secundaria en {_tf.get('Secundaria', 0)}. El Data Administrator abrió y revisó los "
+  "enlaces, y una auditoría posterior de las fechas, hecha con Copilot Researcher, corrigió cinco eventos: E06 (termina el 27 de abril de 2013), E10 (fin provisional "
+  "el 13 de octubre de 2014), E19 (del 11 de enero al 25 de abril de 2018), E24 (caída de 96.1 % en abril de 2020 y emergencia "
+  "proclamada el 13 de marzo) y E25 (julio es un corte analítico del equipo, no un inicio oficial).")
+p("Una segunda auditoría con Copilot Researcher revisó las tormentas, los huracanes y los incidentes de aeropuerto. Acortó E02, E03, E04, "
+  "E05 y E23 al impacto meteorológico documentado, y dividió los eventos que mezclaban fenómenos distintos: E09 (tormenta y frío ártico), "
+  "E17 (Harvey, Irma y María), E20 (Florence y Michael) y E26 (dos tormentas de febrero de 2010). Por eso la tabla pasa de 30 a "
+  "35 filas. E27 se corrigió a 11-13 de febrero, y E13, E15, E30, E08 y E16 quedaron confirmados. Como intervalo principal usamos "
+  "el impacto en Estados Unidos y no la vida completa del ciclón. El Data Administrator revisó también los enlaces nuevos.")
+p("Los datos de cancelación mostraron que en E02, E03, E04 y E05 los días recortados todavía tenían cancelaciones muy altas, así que "
+  "agregamos la columna fin_impacto_operativo a docs/eventos_externos.csv. Es el último día, después de fin, en que la tasa diaria de cancelación "
+  f"sigue por encima del percentil 90 de 2010 a 2019 ({UMBRAL_CANCEL:.2f} %), con tope de 7 días y solo en eventos de clima. "
+  "Para Sandy (E05) da el 1 de noviembre de 2012. Es un dato empírico de contexto, calculado con BTS, y no un filtro de exclusión: usarlo para "
+  "excluir días tomaría el criterio del mismo dato que se quiere explicar. La tasa es nacional, así que en eventos regionales como Sandy en Nueva York "
+  "el impacto local puede durar más de lo que muestra el promedio; por eso en E15, E17C, E20A, E20B y E23, que pegaron en pocos aeropuertos, la tasa nacional nunca pasa del umbral y la columna queda igual a fin. "
+  "En las tormentas seguidas, el impacto de E09A llega hasta el de E09B (8 de enero de 2014) y el de E26A hasta el de E26B (13 de febrero de 2010), así que conviene no contar dos veces esos días. "
+  "Las fechas inicio y fin siguen siendo las meteorológicas con fuente.")
+p("Quedan con reservas el fin de E12 y el intervalo de Delta en E14, que no tienen fuente primaria; la duración de 11 horas del apagón "
+  "de E18; la fecha de fin de E10; y la recuperación de E05 del 31 de octubre al 2 de noviembre, que necesita una fuente de reapertura. "
+  "De E08 y E16 no hay hora de normalización. Las cifras de cancelación de E26 a E30 salen de nuestros datos y no de esas fuentes.")
 tabla(["Id", "Inicio", "Fin", "Tipo", "Evento", "Tratamiento"],
       [(e[0], e[1], e[2], e[3], e[4], e[6]) for e in EVENTOS], anchos=[1.0, 2.0, 2.0, 2.2, 5.6, 3.6], tam=7.5)
 p("Proponemos guardar esta tabla como ref_eventos_externos y unirla a dim_fecha con una columna es_evento (0/1) y otra evento_id. "
@@ -351,6 +427,17 @@ doc.add_heading("3.7 Catálogo de aerolíneas", 2)
 p("BTS no clasifica a las aerolíneas, así que armamos un catálogo con las 22 que aparecen en los datos: tradicionales, de bajo costo "
   "y regionales. La clasificación es criterio del equipo a partir del modelo de negocio conocido de cada aerolínea, no una "
   "categoría oficial, y está en docs/catalogo_aerolineas.csv. Sirve para la pregunta de aerolíneas de bajo costo contra tradicionales.")
+_fa = pd.read_csv(B / "docs" / "fuentes_aerolineas.csv", encoding="utf-8-sig")
+_n_resp = int((_fa["respaldo"] == "Respaldada").sum())
+p("Después buscamos fuentes para esa clasificación, con ayuda de inteligencia artificial. De las 22 aerolíneas, "
+  f"{_n_resp} tienen respaldo: el informe del Inspector General del Departamento de Transporte (2012), el estudio de Hüschelrath y "
+  "Müller (2011) o, para PSA, Endeavor y Republic, el sitio oficial de la propia empresa, que es una página actual y no prueba cada "
+  "año. Hawaiian no tiene respaldo: ninguna fuente la declara tradicional, de bajo costo o híbrida, y su categoría es criterio del equipo.")
+p("Las categorías también cambian con el tiempo. Spirit describe su modelo como de ultra bajo costo en su informe anual de 2019, y un "
+  "informe de la GAO de 2026 le da esa etiqueta a Spirit, Frontier y Allegiant. Para Frontier y Allegiant no se encontró un documento de "
+  "la época que use esa etiqueta, así que el catálogo las deja como bajo costo, igual que a Spirit. El detalle por aerolínea está en "
+  "docs/fuentes_aerolineas.csv. Las consultas de análisis y el dashboard toman el tipo de este catálogo, así que un cambio aquí mueve "
+  "sus resultados después de recargar la base.")
 cat = pd.read_csv(B / "docs" / "catalogo_aerolineas.csv")
 tabla(["Código", "Aerolínea", "Tipo", "Años en los datos", "Vuelos", "Nota"],
       [(r.reporting_airline, r.nombre_comun, r.tipo_aerolinea,
@@ -376,8 +463,9 @@ doc.add_heading("4.2 Capas y linaje", 2)
 tabla(["Capa", "Contenido", "Quién escribe"], [
     ("data/raw_zip y data/parquet", "ZIP mensuales de BTS y su conversión a Parquet con solo las columnas seleccionadas", "etl/p1_download.py y p2_to_parquet.py"),
     ("raw", f"raw.flights: {N_RAW} columnas tipadas, una partición por año de 2010 a 2020", "etl/p3_load_raw.py"),
-    ("ref", "Lookups de BTS (aerolíneas, aeropuertos) y feriados de EE. UU.", "etl/p4_load_reference.py"),
+    ("ref", "Lookups de BTS (aerolíneas, aeropuertos), catálogo de aerolíneas, feriados de EE. UU. y coordenadas de aeropuertos", "etl/p4_load_reference.py"),
     ("dw", "Modelo estrella: fact_flights particionada por año y sus dimensiones", "etl/p5_build_star.py"),
+    ("mart", "Ocho vistas materializadas con conteos y sumas para el dashboard; se exportan a docs/mart_*.csv", "etl/p6_build_marts.py"),
     ("cuarentena (propuesta)", "Registros que fallen una regla R01 a R13, con el código de la regla; aún no existe en el ETL", "Por acordar con Data Engineering"),
 ], anchos=[2.6, 10.0, 3.4])
 p("Para el linaje proponemos que cada versión del dataset registre qué archivos del manifiesto la alimentaron y cuántas filas entraron "
@@ -404,6 +492,15 @@ p("Un cambio en una regla de calidad o en la fórmula de un KPI se pide por escr
   "Data Administrator y sube la versión del dataset. Con esto evitamos el clásico caso de dos compañeros calculando la puntualidad "
   "de forma distinta y presentando cifras que no se parecen.")
 
+doc.add_heading("4.6 Acceso al servidor", 2)
+p("La base está en un servidor en la nube que administra el Data Analyst; sus características, horario y costo están en la sección 6.6. "
+  "Para el gobierno de los datos valen estas reglas:")
+lista([
+    "El ingreso por SSH es con llave pública, una por integrante, sin contraseña.",
+    "PostgreSQL no está expuesto a internet; las herramientas se conectan por túnel SSH.",
+    "Las contraseñas van en un archivo .env que no se sube al repositorio.",
+])
+
 # ------------------------------------------------------------------ 5
 doc.add_heading("5. Lineamientos para Data Preparation", 1)
 doc.add_heading("5.1 Selección, limpieza y estandarización", 2)
@@ -427,9 +524,11 @@ tabla(["Variable", "Definición propuesta", "Estado"], [
     ("franja_horaria", "Madrugada (antes de las 6), Mañana, Tarde (12 a 17) y Noche, según el bloque de salida programada (dim_bloque_horario)", "Implementada"),
 ], anchos=[3.2, 10.0, 2.8])
 doc.add_heading("5.3 Integración", 2)
-p("Unimos con las tablas Get Lookup por los identificadores numéricos (DOT), no por los códigos de texto, porque un código IATA "
-  "puede reasignarse a otro aeropuerto con los años. Antes y después de cada unión se compara el conteo de filas y se registra "
-  "en el log. Una unión que pierde registros es un error, no un detalle.")
+p("El lineamiento es unir por los identificadores numéricos de BTS y no por los códigos de texto, porque un código puede pasar de un "
+  "aeropuerto o de una empresa a otra con los años. En lo implementado, los aeropuertos se unen por AirportID, pero las aerolíneas "
+  "se unen por el código Reporting_Airline. Por eso OH junta en una sola fila a Comair (2010) y a PSA Airlines (2018 a 2020); la "
+  "sección 6.8 lo registra como desviación. Las coordenadas se agregan por código IATA. Antes y después de cada unión se compara "
+  "el conteo de filas, porque una unión que pierde registros es un error, no un detalle.")
 
 doc.add_heading("5.4 Tratamiento de eventos externos en la capa de datos", 2)
 p("Desde el gobierno de datos nuestra regla es sencilla: ningún período ni evento se borra de la fuente ni del dataset limpio. "
@@ -463,27 +562,57 @@ print(f"Capítulo 7 (Data Analyst): {_n_fig} figuras" + (f"; FALTAN {_faltan}" i
 doc.add_page_break()
 
 # ------------------------------------------------------------------ 8
-doc.add_heading("8. Pendientes del Data Administrator", 1)
+doc.add_heading("8. Uso de inteligencia artificial (Data Administrator)", 1)
+p("El curso permite usar inteligencia artificial siempre que se documente. En el rol de Data Administrator se usó Claude (Anthropic) "
+  "como asistente. El uso en Data Engineering está descrito en la sección 6.7.")
+doc.add_heading("8.1 Para qué se usó", 2)
+p("Para redactar los borradores de los capítulos de este rol, el diccionario de datos, la lista de eventos externos, el catálogo de "
+  "aerolíneas y el CHANGELOG. También para escribir los scripts de perfilado y de verificación de descargas y las consultas de "
+  "checks.sql, y para revisar entregas de otros integrantes.")
+doc.add_heading("8.2 Cómo se verificó", 2)
+p("Las reglas de calidad se corrieron primero sobre los 132 archivos de BTS en una computadora local. Después se corrieron sobre la "
+  "base del servidor, que cargó el pipeline de Data Engineering, y los conteos coincidieron en los 11 años, con un total de "
+  "67,249,397 vuelos. Los 132 archivos del servidor se compararon por su hash SHA-256 contra los descargados localmente y todos "
+  "coincidieron.")
+doc.add_heading("8.3 Errores encontrados y corregidos", 2)
+p("El catálogo registraba el código OH solo como PSA Airlines, cuando en 2010 correspondía a Comair. El comando de uso escrito en "
+  "checks.sql no funcionaba, porque el contenedor de la base no tiene acceso a esa carpeta. Además, la sección 5.3 daba a entender "
+  "que las aerolíneas se unían por identificador numérico, y en realidad se unen por el código.")
+doc.add_heading("8.4 Fuentes y limitaciones", 2)
+p("Necesitaba verificar las fuentes porque salieron sin citarse. Se utilizó el complemento de IA Copilot Researcher "
+  "y Claude para buscar fuentes que, al revisarlas, se pudieron respaldar.")
+
+# ------------------------------------------------------------------ 9
+doc.add_heading("9. Pendientes del Data Administrator", 1)
 tabla(["Tarea", "Estado"], [
-    ("Diccionario de datos, metadatos y reglas de calidad", "Listo en este documento y en docs/"),
+    ("Diccionario de datos (fuente y derivados), metadatos y reglas de calidad", "Listo en este documento y en docs/"),
     ("Scripts de descarga y perfilado", "Listos y corridos con los 132 archivos"),
     ("Confirmar que etl/p4_load_reference.py carga bien las lookups de BTS", "Hecho: versionadas en data/lookups/"),
     ("Informe de calidad con cifras reales", "Listo, sección 3.5"),
-    ("Acordar con el equipo la definición de periodo_covid y de los eventos", "Pendiente"),
-    ("Revisar con Data Engineering que las reglas R01 a R13 queden en el ETL", "Pendiente"),
     ("Repositorio GitHub con ramas y CHANGELOG", "Hecho"),
+    ("Integrar los capítulos de Data Engineering y Data Analyst", "Hecho: capítulos 6 y 7"),
+    ("Integrar el dashboard y sus capturas", "Pendiente"),
+    ("Validar con el equipo las metas, la definición de periodo_covid y los eventos", "Pendiente"),
+    ("Manifiesto con hash de los datos de NOAA", "Pendiente"),
+    ("Reglas R01 a R13 dentro del ETL, con cuarentena", "Pendiente: hoy se verifican después de la carga con checks.sql"),
     ("Etiqueta de versión en Git", "Pendiente"),
-    ("Integrar secciones de los demás roles y exportar a PDF", "Pendiente"),
+    ("Exportar a PDF", "Pendiente"),
 ], anchos=[11.0, 5.0])
 
 doc.add_heading("Referencias", 1)
-for r in [
+for r in sorted([
     "Bureau of Transportation Statistics. (2024). TranStats Data Library. U.S. Department of Transportation. https://www.transtats.bts.gov/",
+    "Hüschelrath, K., & Müller, K. (2011). Low cost carriers and the evolution of the U.S. airline industry (ZEW Discussion Paper No. 11-051). https://www.zew.de/fileadmin/FTP/dp/dp11051.pdf",
+    "Menne, M. J., Durre, I., Vose, R. S., Gleason, B. E., & Houston, T. G. (2012). An overview of the Global Historical Climatology Network-Daily database. Journal of Atmospheric and Oceanic Technology, 29, 897-910. https://doi.org/10.1175/JTECH-D-11-00103.1",
+    "Menne, M. J., Durre, I., Korzeniewski, B., McNeill, S., Thomas, K., Yin, X., Anthony, S., & Ray, R. (2012). Global Historical Climatology Network - Daily (GHCN-Daily), Version 3 [conjunto de datos]. NOAA National Climatic Data Center. https://doi.org/10.7289/V5D21VHZ (consultado el 30 de noviembre de 2026).",
+    "OurAirports. (s. f.). Open data downloads. https://ourairports.com/data/",
+    "U.S. Department of Transportation, Office of Inspector General. (2012). Aviation industry performance: A review of the aviation industry, 2008-2011 (CC-2012-029). https://www.oig.dot.gov/sites/default/files/Aviation%20Industry%20Performance%5E9-24-12.pdf",
+    "U.S. Government Accountability Office. (2026). GAO-26-107740. https://files.gao.gov/assets/gao-26-107740.pdf",
     "Han, J., Kamber, M., & Pei, J. (2022). Data mining: Concepts and techniques (4th ed.). Morgan Kaufmann.",
     "Kimball, R., & Ross, M. (2013). The data warehouse toolkit: The definitive guide to dimensional modeling (3rd ed.). Wiley.",
     "Larose, D. T., & Larose, C. D. (2019). Discovering knowledge in data: An introduction to data mining (3rd ed.). Wiley.",
     "Sharma, S. (2021). Data engineering with Python. Packt Publishing.",
-]:
+]):
     doc.add_paragraph(r)
 
 # actualizar campos (indice) al abrir

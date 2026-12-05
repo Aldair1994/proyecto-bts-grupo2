@@ -1,0 +1,193 @@
+﻿conjunto,campo,descripcion,origen
+mart.puntualidad_mensual_aerolinea,mes_id,Mes como AAAAMM,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,fecha_mes,Primer dia del mes,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,anio,Anio,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,mes,Mes (1 a 12),sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,nombre_mes,Nombre del mes,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,trimestre,Trimestre,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,temporada,Temporada del anio (dim_fecha),sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,periodo_covid,Verdadero desde el 1 de marzo de 2020,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,airline_id,Llave de dim_airline,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,aerolinea_codigo,Codigo Reporting_Airline,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,aerolinea_nombre,Nombre segun el catalogo,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,tipo_aerolinea,"Tradicional, Bajo costo o Regional (catalogo)",sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,vuelos_programados,Conteo de todos los vuelos,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,vuelos_cancelados,Conteo de cancelados,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,vuelos_desviados,Conteo de desviados,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,vuelos_operados,Conteo de no cancelados ni desviados,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,vuelos_a_tiempo,Conteo con estado_vuelo 'A tiempo',sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,vuelos_retrasados,Conteo con estado_vuelo 'Retrasado',sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,vuelos_sin_dato,Conteo con estado_vuelo 'Sin dato',sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,cancel_aerolinea,Cancelados por causa A,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,cancel_clima,Cancelados por causa B,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,cancel_nas,Cancelados por causa C,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,cancel_seguridad,Cancelados por causa D,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,cat_sin_retraso,Conteo categoria Sin retraso,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,cat_leve,Conteo categoria Leve,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,cat_moderado,Conteo categoria Moderado,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,cat_severo,Conteo categoria Severo,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,cat_extremo,Conteo categoria Extremo,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,suma_retraso_llegada_min,Suma de minutos de retraso de llegada (con signo),sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,n_retraso_llegada,Vuelos con retraso de llegada informado,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,suma_retraso_salida_min,Suma de minutos de retraso de salida (con signo),sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,n_retraso_salida,Vuelos con retraso de salida informado,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,vuelos_con_causa,Operados con llegada 15 minutos o mas tarde,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,min_causa_aerolinea,Minutos atribuidos a la aerolinea,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,min_causa_clima,Minutos atribuidos al clima,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,min_causa_nas,Minutos atribuidos al sistema nacional (NAS),sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,min_causa_seguridad,Minutos atribuidos a seguridad,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,min_causa_avion_tardio,Minutos atribuidos a avion tardio,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,suma_taxi_out_min,Suma de minutos de taxi de salida,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,n_taxi_out,Vuelos con taxi de salida informado,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,suma_tiempo_programado_min,Suma de duracion programada,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,suma_tiempo_real_min,Suma de duracion real,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,n_tiempo_real,Vuelos con duracion real informada,sql/build/30_marts.sql
+mart.puntualidad_mensual_aerolinea,distancia_total_millas,Suma de millas,sql/build/30_marts.sql
+mart.aeropuerto_mensual,mes_id,Mes como AAAAMM,sql/build/30_marts.sql
+mart.aeropuerto_mensual,fecha_mes,Primer dia del mes,sql/build/30_marts.sql
+mart.aeropuerto_mensual,anio,Anio,sql/build/30_marts.sql
+mart.aeropuerto_mensual,mes,Mes (1 a 12),sql/build/30_marts.sql
+mart.aeropuerto_mensual,temporada,Temporada del anio (dim_fecha),sql/build/30_marts.sql
+mart.aeropuerto_mensual,periodo_covid,Verdadero desde el 1 de marzo de 2020,sql/build/30_marts.sql
+mart.aeropuerto_mensual,rol,Origen (salidas) o Destino (llegadas),sql/build/30_marts.sql
+mart.aeropuerto_mensual,airport_id,AirportID de BTS,sql/build/30_marts.sql
+mart.aeropuerto_mensual,codigo_iata,Codigo IATA mas reciente,sql/build/30_marts.sql
+mart.aeropuerto_mensual,aeropuerto_nombre,Nombre del aeropuerto,sql/build/30_marts.sql
+mart.aeropuerto_mensual,ciudad,Ciudad,sql/build/30_marts.sql
+mart.aeropuerto_mensual,estado,Estado o territorio,sql/build/30_marts.sql
+mart.aeropuerto_mensual,latitud,Latitud en grados decimales,sql/build/30_marts.sql
+mart.aeropuerto_mensual,longitud,Longitud en grados decimales,sql/build/30_marts.sql
+mart.aeropuerto_mensual,vuelos_programados,Conteo de todos los vuelos,sql/build/30_marts.sql
+mart.aeropuerto_mensual,vuelos_cancelados,Conteo de cancelados,sql/build/30_marts.sql
+mart.aeropuerto_mensual,vuelos_desviados,Conteo de desviados,sql/build/30_marts.sql
+mart.aeropuerto_mensual,vuelos_operados,Conteo de no cancelados ni desviados,sql/build/30_marts.sql
+mart.aeropuerto_mensual,vuelos_a_tiempo,Conteo con estado_vuelo 'A tiempo',sql/build/30_marts.sql
+mart.aeropuerto_mensual,vuelos_retrasados_15,"Retrasados 15 minutos o mas (salida en Origen, llegada en Destino)",sql/build/30_marts.sql
+mart.aeropuerto_mensual,n_con_dato_15,Vuelos con ese indicador informado,sql/build/30_marts.sql
+mart.aeropuerto_mensual,suma_retraso_min,Suma de minutos de retraso segun el rol,sql/build/30_marts.sql
+mart.aeropuerto_mensual,n_retraso,Vuelos con retraso informado segun el rol,sql/build/30_marts.sql
+mart.aeropuerto_mensual,suma_taxi_min,Suma de minutos de taxi segun el rol,sql/build/30_marts.sql
+mart.aeropuerto_mensual,n_taxi,Vuelos con taxi informado,sql/build/30_marts.sql
+mart.aeropuerto_mensual,min_causa_clima,Minutos atribuidos al clima,sql/build/30_marts.sql
+mart.aeropuerto_mensual,min_causa_nas,Minutos atribuidos al sistema nacional (NAS),sql/build/30_marts.sql
+mart.patron_dia_hora,mes_id,Mes como AAAAMM,sql/build/30_marts.sql
+mart.patron_dia_hora,anio,Anio,sql/build/30_marts.sql
+mart.patron_dia_hora,mes,Mes (1 a 12),sql/build/30_marts.sql
+mart.patron_dia_hora,temporada,Temporada del anio (dim_fecha),sql/build/30_marts.sql
+mart.patron_dia_hora,periodo_covid,Verdadero desde el 1 de marzo de 2020,sql/build/30_marts.sql
+mart.patron_dia_hora,dia_semana,Numero del dia de la semana,sql/build/30_marts.sql
+mart.patron_dia_hora,nombre_dia,Nombre del dia,sql/build/30_marts.sql
+mart.patron_dia_hora,es_fin_semana,Verdadero si es fin de semana,sql/build/30_marts.sql
+mart.patron_dia_hora,bloque_id,Llave de dim_bloque_horario,sql/build/30_marts.sql
+mart.patron_dia_hora,bloque_horario,Bloque de salida programada,sql/build/30_marts.sql
+mart.patron_dia_hora,franja,Franja horaria,sql/build/30_marts.sql
+mart.patron_dia_hora,vuelos_programados,Conteo de todos los vuelos,sql/build/30_marts.sql
+mart.patron_dia_hora,vuelos_cancelados,Conteo de cancelados,sql/build/30_marts.sql
+mart.patron_dia_hora,vuelos_operados,Conteo de no cancelados ni desviados,sql/build/30_marts.sql
+mart.patron_dia_hora,vuelos_a_tiempo,Conteo con estado_vuelo 'A tiempo',sql/build/30_marts.sql
+mart.patron_dia_hora,salidas_retrasadas_15,Salidas 15 minutos o mas tarde,sql/build/30_marts.sql
+mart.patron_dia_hora,n_salida_con_dato,Salidas con ese indicador informado,sql/build/30_marts.sql
+mart.patron_dia_hora,suma_retraso_llegada_min,Suma de minutos de retraso de llegada (con signo),sql/build/30_marts.sql
+mart.patron_dia_hora,n_retraso_llegada,Vuelos con retraso de llegada informado,sql/build/30_marts.sql
+mart.patron_dia_hora,min_causa_avion_tardio,Minutos atribuidos a avion tardio,sql/build/30_marts.sql
+mart.serie_diaria,fecha_id,Fecha como AAAAMMDD,sql/build/30_marts.sql
+mart.serie_diaria,fecha,Fecha,sql/build/30_marts.sql
+mart.serie_diaria,anio,Anio,sql/build/30_marts.sql
+mart.serie_diaria,mes,Mes (1 a 12),sql/build/30_marts.sql
+mart.serie_diaria,nombre_dia,Nombre del dia,sql/build/30_marts.sql
+mart.serie_diaria,es_fin_semana,Verdadero si es fin de semana,sql/build/30_marts.sql
+mart.serie_diaria,es_feriado,Verdadero si es feriado federal,sql/build/30_marts.sql
+mart.serie_diaria,nombre_feriado,Nombre del feriado,sql/build/30_marts.sql
+mart.serie_diaria,temporada,Temporada del anio (dim_fecha),sql/build/30_marts.sql
+mart.serie_diaria,periodo_covid,Verdadero desde el 1 de marzo de 2020,sql/build/30_marts.sql
+mart.serie_diaria,vuelos_programados,Conteo de todos los vuelos,sql/build/30_marts.sql
+mart.serie_diaria,vuelos_cancelados,Conteo de cancelados,sql/build/30_marts.sql
+mart.serie_diaria,vuelos_desviados,Conteo de desviados,sql/build/30_marts.sql
+mart.serie_diaria,vuelos_operados,Conteo de no cancelados ni desviados,sql/build/30_marts.sql
+mart.serie_diaria,vuelos_a_tiempo,Conteo con estado_vuelo 'A tiempo',sql/build/30_marts.sql
+mart.serie_diaria,cancel_clima,Cancelados por causa B,sql/build/30_marts.sql
+mart.serie_diaria,suma_retraso_llegada_min,Suma de minutos de retraso de llegada (con signo),sql/build/30_marts.sql
+mart.serie_diaria,n_retraso_llegada,Vuelos con retraso de llegada informado,sql/build/30_marts.sql
+mart.rutas_anual,anio,Anio,sql/build/30_marts.sql
+mart.rutas_anual,ruta,Origen y destino (codigos IATA),sql/build/30_marts.sql
+mart.rutas_anual,origen_airport_id,AirportID de origen,sql/build/30_marts.sql
+mart.rutas_anual,origen_iata,IATA de origen,sql/build/30_marts.sql
+mart.rutas_anual,origen_ciudad,Ciudad de origen,sql/build/30_marts.sql
+mart.rutas_anual,origen_estado,Estado de origen,sql/build/30_marts.sql
+mart.rutas_anual,destino_airport_id,AirportID de destino,sql/build/30_marts.sql
+mart.rutas_anual,destino_iata,IATA de destino,sql/build/30_marts.sql
+mart.rutas_anual,destino_ciudad,Ciudad de destino,sql/build/30_marts.sql
+mart.rutas_anual,destino_estado,Estado de destino,sql/build/30_marts.sql
+mart.rutas_anual,vuelos_programados,Conteo de todos los vuelos,sql/build/30_marts.sql
+mart.rutas_anual,vuelos_cancelados,Conteo de cancelados,sql/build/30_marts.sql
+mart.rutas_anual,vuelos_operados,Conteo de no cancelados ni desviados,sql/build/30_marts.sql
+mart.rutas_anual,vuelos_a_tiempo,Conteo con estado_vuelo 'A tiempo',sql/build/30_marts.sql
+mart.rutas_anual,suma_retraso_llegada_min,Suma de minutos de retraso de llegada (con signo),sql/build/30_marts.sql
+mart.rutas_anual,n_retraso_llegada,Vuelos con retraso de llegada informado,sql/build/30_marts.sql
+mart.rutas_anual,distancia_millas,Distancia promedio de la ruta en millas,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,anio,Anio,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,periodo_covid,Verdadero desde el 1 de marzo de 2020,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,airline_id,Llave de dim_airline,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,aerolinea_codigo,Codigo Reporting_Airline,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,aerolinea_nombre,Nombre segun el catalogo,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,tipo_aerolinea,"Tradicional, Bajo costo o Regional (catalogo)",sql/build/30_marts.sql
+mart.histograma_retraso_llegada,minuto,"Minuto entero del histograma (retraso de llegada, o duracion real menos programada); los extremos se agrupan",sql/build/30_marts.sql
+mart.histograma_retraso_llegada,vuelos,Conteo de vuelos operados en ese minuto,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,anio,Anio,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,periodo_covid,Verdadero desde el 1 de marzo de 2020,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,airline_id,Llave de dim_airline,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,aerolinea_codigo,Codigo Reporting_Airline,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,aerolinea_nombre,Nombre segun el catalogo,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,tipo_aerolinea,"Tradicional, Bajo costo o Regional (catalogo)",sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,minuto,"Minuto entero del histograma (retraso de llegada, o duracion real menos programada); los extremos se agrupan",sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,vuelos,Conteo de vuelos operados en ese minuto,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,anio,Anio,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,rol,Origen (salidas) o Destino (llegadas),sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,airline_id,Llave de dim_airline,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,aerolinea_codigo,Codigo Reporting_Airline,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,aerolinea_nombre,Nombre segun el catalogo,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,tipo_aerolinea,"Tradicional, Bajo costo o Regional (catalogo)",sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,airport_id,AirportID de BTS,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,codigo_iata,Codigo IATA mas reciente,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,aeropuerto_nombre,Nombre del aeropuerto,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,ciudad,Ciudad,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,estado,Estado o territorio,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_programados,Conteo de todos los vuelos,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_cancelados,Conteo de cancelados,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_desviados,Conteo de desviados,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_operados,Conteo de no cancelados ni desviados,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_a_tiempo,Conteo con estado_vuelo 'A tiempo',sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_retrasados_15,"Retrasados 15 minutos o mas (salida en Origen, llegada en Destino)",sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,n_con_dato_15,Vuelos con ese indicador informado,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,suma_retraso_min,Suma de minutos de retraso segun el rol,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,n_retraso,Vuelos con retraso informado segun el rol,sql/build/30_marts.sql
+dw.dim_airline,tipo_aerolinea,"Tradicional, Bajo costo o Regional",docs/catalogo_aerolineas.csv
+dw.dim_airline,anio_inicio,Primer anio con datos 2010-2020 de la aerolinea,docs/catalogo_aerolineas.csv
+dw.dim_airline,anio_fin,Ultimo anio con datos 2010-2020 de la aerolinea,docs/catalogo_aerolineas.csv
+dw.dim_airport,latitud,Latitud en grados decimales,OurAirports
+dw.dim_airport,longitud,Longitud en grados decimales,OurAirports
+dw.dim_airport,zona_horaria,Zona horaria IANA calculada desde las coordenadas,timezonefinder
+data/lookups/airport_coords.csv,iata_code,Codigo IATA del aeropuerto,BTS
+data/lookups/airport_coords.csv,latitude,Latitud en grados decimales,OurAirports
+data/lookups/airport_coords.csv,longitude,Longitud en grados decimales,OurAirports
+data/lookups/airport_coords.csv,timezone,Zona horaria IANA,timezonefinder
+data/lookups/airport_coords.csv,nombre_bts,Nombre del aeropuerto,Lookup de BTS
+data/lookups/airport_coords.csv,ciudad,Ciudad,Lookup de BTS
+data/lookups/airport_coords.csv,estado,Estado o territorio,Lookup de BTS
+data/lookups/airport_coords.csv,fuente,Como se obtuvo la coordenada,Data Engineering
+data/lookups/airport_estacion_clima.csv,iata_code,Codigo IATA del aeropuerto,BTS
+data/lookups/airport_estacion_clima.csv,estacion_id,Identificador de la estacion GHCN-Daily,NOAA
+data/lookups/airport_estacion_clima.csv,estacion_nombre,Nombre de la estacion,NOAA
+data/lookups/airport_estacion_clima.csv,distancia_km,Distancia entre aeropuerto y estacion,modelos/descargar_clima.py
+data/lookups/airport_estacion_clima.csv,cobertura_lluvia_pct,Porcentaje de dias 2010-2020 con dato de lluvia,modelos/descargar_clima.py
+clima_diario.parquet (no versionado),iata,Codigo IATA del aeropuerto,BTS
+clima_diario.parquet (no versionado),fecha_id,Fecha local como AAAAMMDD,NOAA
+clima_diario.parquet (no versionado),lluvia_mm,Precipitacion del dia en mm (PRCP),NOAA GHCN-Daily
+clima_diario.parquet (no versionado),nieve_mm,Nieve caida en mm (SNOW),NOAA GHCN-Daily
+clima_diario.parquet (no versionado),nieve_suelo_mm,Nieve acumulada en el suelo en mm (SNWD),NOAA GHCN-Daily
+clima_diario.parquet (no versionado),tmax_c,Temperatura maxima en grados C (TMAX),NOAA GHCN-Daily
+clima_diario.parquet (no versionado),tmin_c,Temperatura minima en grados C (TMIN),NOAA GHCN-Daily
+clima_diario.parquet (no versionado),viento_medio_ms,Viento medio en m/s (AWND),NOAA GHCN-Daily
+clima_diario.parquet (no versionado),viento_max_ms,Viento maximo de 2 minutos en m/s (WSF2),NOAA GHCN-Daily
+clima_diario.parquet (no versionado),niebla,"1 si hubo niebla (WT01 o WT02), si no 0",NOAA GHCN-Daily
+clima_diario.parquet (no versionado),tormenta,"1 si hubo tormenta electrica (WT03), si no 0",NOAA GHCN-Daily
