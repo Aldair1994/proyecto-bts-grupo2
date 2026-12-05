@@ -206,3 +206,91 @@ GROUP BY d.anio, o.airport_id, o.codigo_iata, o.ciudad, o.estado,
          de.airport_id, de.codigo_iata, de.ciudad, de.estado;
 
 CREATE INDEX IF NOT EXISTS ix_rutas_anual_anio ON mart.rutas_anual (anio);
+
+-- ---------------------------------------------------------------------
+-- 6. HISTOGRAMA del retraso de llegada, minuto a minuto (por año y aerolínea)
+--    Responde: R4 (distribución de retrasos) y KPI-2 (mediana del retraso típico).
+--    Una fila por minuto entero. Los extremos se juntan: -60 significa "60 min o
+--    más de adelanto" y 300 significa "300 min o más de retraso".
+--    La mediana NO se guarda: se calcula en el dashboard con el acumulado de
+--    `vuelos` (el minuto donde el acumulado cruza el 50 %), así respeta cualquier filtro.
+-- ---------------------------------------------------------------------
+DROP MATERIALIZED VIEW IF EXISTS mart.histograma_retraso_llegada;
+CREATE MATERIALIZED VIEW mart.histograma_retraso_llegada AS
+SELECT
+    d.anio, d.periodo_covid,
+    a.airline_id, a.codigo AS aerolinea_codigo, a.nombre AS aerolinea_nombre, a.tipo_aerolinea,
+    LEAST(GREATEST(round(f.retraso_llegada)::int, -60), 300)      AS minuto,
+    count(*)                                                      AS vuelos
+FROM dw.fact_flights f
+JOIN dw.dim_fecha   d USING (fecha_id)
+JOIN dw.dim_airline a ON a.airline_id = f.airline_id
+WHERE NOT f.cancelado AND NOT f.desviado AND f.retraso_llegada IS NOT NULL
+GROUP BY d.anio, d.periodo_covid, a.airline_id, a.codigo, a.nombre, a.tipo_aerolinea,
+         LEAST(GREATEST(round(f.retraso_llegada)::int, -60), 300);
+
+CREATE INDEX IF NOT EXISTS ix_hist_retraso_anio ON mart.histograma_retraso_llegada (anio);
+
+-- ---------------------------------------------------------------------
+-- 7. HISTOGRAMA de la diferencia duración real - programada (por año y aerolínea)
+--    Responde: KPI-6 (mediana de la diferencia). Mismas reglas que la vista 6:
+--    -60 = "60 min o más por debajo", 180 = "180 min o más por encima".
+--    Solo operados con ambos tiempos mayores que cero (igual que 07_programado_vs_real.sql).
+-- ---------------------------------------------------------------------
+DROP MATERIALIZED VIEW IF EXISTS mart.histograma_duracion_diferencia;
+CREATE MATERIALIZED VIEW mart.histograma_duracion_diferencia AS
+SELECT
+    d.anio, d.periodo_covid,
+    a.airline_id, a.codigo AS aerolinea_codigo, a.nombre AS aerolinea_nombre, a.tipo_aerolinea,
+    LEAST(GREATEST(round(f.tiempo_real - f.tiempo_programado)::int, -60), 180) AS minuto,
+    count(*)                                                      AS vuelos
+FROM dw.fact_flights f
+JOIN dw.dim_fecha   d USING (fecha_id)
+JOIN dw.dim_airline a ON a.airline_id = f.airline_id
+WHERE NOT f.cancelado AND NOT f.desviado
+  AND f.tiempo_real > 0 AND f.tiempo_programado > 0
+GROUP BY d.anio, d.periodo_covid, a.airline_id, a.codigo, a.nombre, a.tipo_aerolinea,
+         LEAST(GREATEST(round(f.tiempo_real - f.tiempo_programado)::int, -60), 180);
+
+CREATE INDEX IF NOT EXISTS ix_hist_duracion_anio ON mart.histograma_duracion_diferencia (anio);
+
+-- ---------------------------------------------------------------------
+-- 8. AEROLÍNEA x AEROPUERTO por año y rol
+--    Responde: R12 (filtrar aerolínea y aeropuerto a la vez). Mismas reglas que
+--    mart.aeropuerto_mensual: en 'Origen' el retraso es el de salida y en
+--    'Destino' el de llegada. Grano anual: por mes el cruce crece demasiado.
+-- ---------------------------------------------------------------------
+DROP MATERIALIZED VIEW IF EXISTS mart.aerolinea_aeropuerto_anual;
+CREATE MATERIALIZED VIEW mart.aerolinea_aeropuerto_anual AS
+WITH base AS (
+    SELECT f.fecha_id, f.airline_id, 'Origen'::varchar(7) AS rol, f.origin_airport_id AS airport_id,
+           f.cancelado, f.desviado, f.estado_vuelo,
+           f.retraso_salida_15 AS retrasado_15, f.retraso_salida AS retraso_min
+    FROM dw.fact_flights f
+    UNION ALL
+    SELECT f.fecha_id, f.airline_id, 'Destino', f.destination_airport_id,
+           f.cancelado, f.desviado, f.estado_vuelo,
+           f.retraso_llegada_15, f.retraso_llegada
+    FROM dw.fact_flights f
+)
+SELECT
+    d.anio, b.rol,
+    a.airline_id, a.codigo AS aerolinea_codigo, a.nombre AS aerolinea_nombre, a.tipo_aerolinea,
+    ap.airport_id, ap.codigo_iata, ap.nombre AS aeropuerto_nombre, ap.ciudad, ap.estado,
+    count(*)                                                      AS vuelos_programados,
+    count(*) FILTER (WHERE b.cancelado)                           AS vuelos_cancelados,
+    count(*) FILTER (WHERE b.desviado)                            AS vuelos_desviados,
+    count(*) FILTER (WHERE NOT b.cancelado AND NOT b.desviado)    AS vuelos_operados,
+    count(*) FILTER (WHERE b.estado_vuelo = 'A tiempo')           AS vuelos_a_tiempo,
+    count(*) FILTER (WHERE b.retrasado_15 AND NOT b.cancelado AND NOT b.desviado) AS vuelos_retrasados_15,
+    count(b.retrasado_15) FILTER (WHERE NOT b.cancelado AND NOT b.desviado)       AS n_con_dato_15,
+    sum(b.retraso_min) FILTER (WHERE NOT b.cancelado AND NOT b.desviado)          AS suma_retraso_min,
+    count(b.retraso_min) FILTER (WHERE NOT b.cancelado AND NOT b.desviado)        AS n_retraso
+FROM base b
+JOIN dw.dim_fecha   d  USING (fecha_id)
+JOIN dw.dim_airline a  ON a.airline_id  = b.airline_id
+JOIN dw.dim_airport ap ON ap.airport_id = b.airport_id
+GROUP BY d.anio, b.rol, a.airline_id, a.codigo, a.nombre, a.tipo_aerolinea,
+         ap.airport_id, ap.codigo_iata, ap.nombre, ap.ciudad, ap.estado;
+
+CREATE INDEX IF NOT EXISTS ix_aerolinea_aeropuerto_anio ON mart.aerolinea_aeropuerto_anual (anio);
