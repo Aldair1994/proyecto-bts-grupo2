@@ -1,0 +1,7 @@
+modelo,configuracion,filas_entrenamiento,auc_pr_validacion,segundos
+Regresión logística,C=0.1,2351461,0.511250394409475,29.0
+Regresión logística,C=1.0,2351461,0.511047128289102,27.1
+Bosque aleatorio,"árboles=150, prof=14, hoja_min=50",600000,0.5697668880330448,31.9
+Bosque aleatorio,"árboles=150, prof=20, hoja_min=50",600000,0.571453070569762,36.4
+Gradient boosting,"hojas=31, tasa=0.1",2351461,0.5879022004254948,57.5
+Gradient boosting,"hojas=127, tasa=0.1",2351461,0.5863682483059605,90.6

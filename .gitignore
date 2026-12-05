@@ -20,7 +20,7 @@ __pycache__/
 data/logs/
 
 # Resultados de modelos y correlaciones (CSV pequeños, sí se versionan)
-!modelos/resultados/*.csv
+!modelos/resultados/**/*.csv
 
 # Caché de descargas de clima (NOAA); se regenera con modelos/descargar_clima.py
 data/clima/

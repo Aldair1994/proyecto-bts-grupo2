@@ -134,6 +134,20 @@ def prueba_metricas():
     assert sin["recall"] == 0 and sin["accuracy"] == 0.75
 
 
+def prueba_umbral_para_recall():
+    rng = np.random.default_rng(1)
+    y = (rng.random(5000) < 0.1).astype(int)
+    p = np.clip(0.3 * y + rng.random(5000) * 0.7, 0, 1)
+    u20, u50 = C.umbral_para_recall(y, p, 0.20), C.umbral_para_recall(y, p, 0.50)
+    assert C.metricas(y, p, u20)["recall"] >= 0.20 and C.metricas(y, p, u50)["recall"] >= 0.50
+    assert u50 <= u20                                    # más recall exige un umbral más bajo
+    assert C.umbral_para_recall(y, p, 1.0) <= p[y == 1].min()
+    tab = C.tabla_umbrales(y, p, y, p, objetivos=(0.2, 0.5))
+    assert list(tab.criterio)[0].startswith("máximo F1") and len(tab) == 3
+    assert (tab.recall_prueba.iloc[1:] >= [0.2, 0.5]).all()
+    assert (tab.alertas_prueba == tab.vp_prueba + tab.fp_prueba).all()
+
+
 if __name__ == "__main__":
     for nombre, f in list(globals().items()):
         if nombre.startswith("prueba_"):

@@ -24,7 +24,7 @@ Implementa `docs/analisis/03_plan_modelos.md`. Solo el **paso 1** necesita el se
 ```bash
 cd proyecto-bts-grupo2
 python3 -m venv .venv && .venv/bin/pip install -r modelos/requirements.txt   # una vez
-.venv/bin/python modelos/pruebas.py                                          # debe decir OK x6
+.venv/bin/python modelos/pruebas.py                                          # debe decir OK x11
 
 # 1) Extracción (único paso con servidor, ~15-30 min). Terminal A: túnel
 ssh -N -C -L 15432:localhost:5432 ubuntu@100.55.222.111
@@ -65,6 +65,7 @@ Comprobar en `data/modelos/extraccion.json` que el % de cancelados y de retraso 
 ## Salidas (`modelos/resultados/`)
 
 - `resumen_p24.md`, `resumen_p25.md`: prevalencia por partición, métricas en prueba y validación, robustez 2020, riesgo por decil (`deciles_pNN.csv`), búsqueda de hiperparámetros, subgrupos e importancia de variables.
+- `umbrales_pNN.csv`: puntos de operación alternativos del mejor modelo. Para cada recall objetivo (10 % a 50 %) el umbral se fija en validación y se mide en prueba (precisión, recall, alertas); sirve para negociar con el negocio cuántas alertas falsas se toleran en vez de usar solo el umbral de F1 máximo.
 - `p24_*.png`, `p25_*.png`: curvas precisión-recall, matriz de confusión (prueba y 2020), importancia, calibración.
 - `correlaciones.md`, `correlaciones.png`, CSV de métricas.
 

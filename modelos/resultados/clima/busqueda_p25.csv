@@ -1,0 +1,5 @@
+modelo,configuracion,filas_entrenamiento,auc_pr_validacion,segundos
+Regresión logística,C=0.1,2395815,0.19024439745375962,39.1
+Regresión logística,C=1.0,2395815,0.1903212586873518,41.8
+Gradient boosting,"hojas=31, tasa=0.1",2395815,0.24710165879599957,38.2
+Gradient boosting,"hojas=127, tasa=0.1",2395815,0.24769044610057564,36.3
