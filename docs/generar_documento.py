@@ -496,7 +496,6 @@ doc.add_heading("4.6 Acceso al servidor", 2)
 p("La base está en un servidor en la nube que administra el Data Analyst; sus características, horario y costo están en la sección 6.6. "
   "Para el gobierno de los datos valen estas reglas:")
 lista([
-    "Solo tienen acceso las direcciones IP del equipo que están en la lista autorizada.",
     "El ingreso por SSH es con llave pública, una por integrante, sin contraseña.",
     "PostgreSQL no está expuesto a internet; las herramientas se conectan por túnel SSH.",
     "Las contraseñas van en un archivo .env que no se sube al repositorio.",
