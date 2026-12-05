@@ -258,6 +258,32 @@ def umbral_max_f1(y, p) -> float:
     return float(umb[int(np.argmax(f1))])
 
 
+def umbral_para_recall(y, p, objetivo: float) -> float:
+    """Umbral más alto con el que el recall llega al objetivo (se elige en validación).
+    Si ni el umbral más bajo lo alcanza, devuelve el mínimo de los puntajes."""
+    prec, rec, umb = precision_recall_curve(y, p)
+    if len(umb) == 0:
+        return float("inf")
+    ok = np.flatnonzero(rec[:-1] >= objetivo)      # rec baja cuando el umbral sube
+    return float(umb[ok[-1]]) if len(ok) else float(np.min(p))
+
+
+def tabla_umbrales(y_val, p_val, y_test, p_test, objetivos=(0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50)) -> pd.DataFrame:
+    """Puntos de operación alternativos: para cada recall objetivo, el umbral se fija en validación
+    y se mide en prueba. Sirve para negociar con el negocio cuántas alertas falsas se toleran."""
+    filas = [("máximo F1 en validación", umbral_max_f1(y_val, p_val))]
+    filas += [(f"recall >= {int(100 * o)} % en validación", umbral_para_recall(y_val, p_val, o)) for o in objetivos]
+    out = []
+    for criterio, u in filas:
+        mv, mt = metricas(y_val, p_val, u), metricas(y_test, p_test, u)
+        out.append({"criterio": criterio, "umbral": u,
+                    "recall_validacion": mv["recall"], "precision_validacion": mv["precision"],
+                    "recall_prueba": mt["recall"], "precision_prueba": mt["precision"], "f1_prueba": mt["f1"],
+                    "vp_prueba": mt["vp"], "fp_prueba": mt["fp"], "fn_prueba": mt["fn"],
+                    "alertas_prueba": mt["vp"] + mt["fp"]})
+    return pd.DataFrame(out)
+
+
 def tabla_deciles(y, p) -> pd.DataFrame:
     """Vuelos ordenados por puntaje y partidos en 10 grupos iguales (1 = mayor riesgo).
     Muestra si el modelo ordena bien el riesgo, sin depender de un umbral."""

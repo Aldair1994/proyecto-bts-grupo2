@@ -190,6 +190,8 @@ def entrenar_pregunta(df, pregunta, opcion, rapido, salida: Path, variante: str 
     pd.DataFrame(busqueda).to_csv(salida / f"busqueda_{pref}.csv", index=False)
     dec = C.tabla_deciles(ys[nombre_test], puntajes[mejor][nombre_test])
     dec.to_csv(salida / f"deciles_{pref}.csv", index=False)
+    C.tabla_umbrales(ys[nombre_val], puntajes[mejor][nombre_val],
+                     ys[nombre_test], puntajes[mejor][nombre_test]).to_csv(salida / f"umbrales_{pref}.csv", index=False)
 
     figura_pr(pregunta, info, puntajes, ys, nombre_test, salida / f"{pref}_curvas_pr.png")
     figura_confusion(pregunta, info, ys, puntajes, umbrales, mejor, [nombre_test, *[p.nombre for p in parts.robustez]],
