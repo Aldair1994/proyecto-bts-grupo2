@@ -1,4 +1,4 @@
-# Esqueleto del informe: Data Understanding y Análisis final (BORRADOR)
+# Esqueleto del informe: Data Understanding y Análisis final
 
 Cada sección indica qué va escrito y qué consulta de `sql/analisis/` alimenta cada tabla o gráfico.
 Cada consulta tiene arriba su pregunta, universo y KPI. Las definiciones están en `01_preguntas_kpis.md`.
@@ -73,7 +73,7 @@ Figuras F01-F16 en `figuras/` (ver `figuras/README.md`). Correlaciones (2.11) y 
 | 5.5 Cancelaciones | tasa por año, causa, aerolínea, aeropuerto; días extremos | línea anual; barras por causa; tabla de días | 06 (6.1 a 6.4, 6.7) |
 | 5.6 Efecto COVID | caída de vuelos, cancelaciones y puntualidad frente a 2019; efecto de composición | líneas 2019 vs. 2020 por mes; curva semanal; tabla por aerolínea | 08 (8.1 a 8.7) |
 | 5.7 Programado vs. real | desvío de duración, holgura de itinerario | línea por mes; barras por distancia | 07 (7.1 a 7.4) |
-| 5.8 Modelos (24 y 25) | resultados frente al modelo de referencia; variables importantes | tabla de métricas; curva precisión-recall; matriz de confusión | `03_plan_modelos.md` |
+| 5.8 Modelos (24 y 25) | resultados frente al modelo de referencia; variantes (itinerario, congestión, operativa, clima); variables importantes | tabla de métricas; curva precisión-recall; matriz de confusión | `03_plan_modelos.md`, `modelos/resultados/` |
 
 ### 6. Insights
 - **Qué va**: interpretación de negocio de cada hallazgo (por qué ocurre, a quién afecta, qué decisión habilita). Separar lo que muestra el dato de lo que es hipótesis. Señalar el efecto de composición en 2020 (menos vuelos, otros horarios) antes de atribuir mejoras de puntualidad a la operación. Indicar el universo del porcentaje en cada afirmación.
@@ -86,3 +86,8 @@ Figuras F01-F16 en `figuras/` (ver `figuras/README.md`). Correlaciones (2.11) y 
 
 ### 9. Limitaciones y trabajo futuro
 - **Qué va**: los avisos del inicio; falta de datos climatológicos externos; solo WeatherDelay de BTS; horas en hora local (sin convertir a una zona común); supuesto de COVID desde 2020-03-01; clasificación temporal de aerolíneas por tipo; sesgo COVID en el modelo; mejoras posibles (clima externo, tráfico aéreo, retraso del avión anterior).
+
+### 10. Informe de evaluación (CRISP-DM, fase Evaluation)
+- **Qué va** (entregables 3.5 del enunciado): diseño de la prueba (entrenamiento 2010-2017, validación 2018, prueba 2019, robustez 2020); matriz de confusión de la regla de referencia y del mejor modelo por pregunta con indicadores validados (estabilidad del umbral entre validación y prueba); coherencia dashboard-datos (`05_conciliacion_marts.md`); resultados frente a los objetivos (tabla de la sección 7); decisión por modelo; lista de mejoras futuras. Máximo 3 páginas; las figuras de las matrices ya están en 5.8.
+- **Fuente**: `modelos/resultados/*/metricas_p2*.csv`, `deciles_*.csv` y `umbrales_*.csv` (puntos de operación alternativos).
+
