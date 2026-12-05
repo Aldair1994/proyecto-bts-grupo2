@@ -389,3 +389,77 @@ Las metas son **propuestas del Data Analyst, por validar con el equipo** (detall
 - Códigos de cancelación de 2020 (D) no reflejan la causa real.
 - `periodo_covid` desde 2020-03-01 es un supuesto.
 - Correlaciones y modelos calculados sobre una muestra (5 % de 2010-2017, 15 % de 2018-2020). El modelo de itinerario ordena el riesgo pero no predice vuelos individuales; el operativo mejora mucho pero solo sirve horas antes de la salida y no cubre cancelaciones (5.8).
+
+---
+
+## 10. Informe de evaluación (CRISP-DM, fase Evaluation)
+
+Esta sección responde a los tres puntos que pide el enunciado para la fase de evaluación: calidad y completitud de los modelos (al menos tres), coherencia entre los KPI del dashboard y los datos reales, y comparación con los objetivos del Business Understanding. Cierra con la decisión sobre cada modelo y la lista de mejoras futuras. Las cifras salen de `modelos/resultados/` (archivos `metricas_p24.csv`, `metricas_p25.csv` y `deciles_*.csv` de cada variante) y de `05_conciliacion_marts.md`.
+
+**Diseño de la prueba.** Se entrenó con una muestra de 2010 a 2017, se eligieron hiperparámetros y umbral con 2018 (validación) y se midió una sola vez sobre 2019 (prueba). Los dos tramos de 2020 miden robustez ante un cambio de régimen. El umbral de cada modelo es el que maximizó F1 en validación y se dejó fijo después; así la matriz de confusión de 2019 no está ajustada a los datos que evalúa. Se compararon cuatro candidatos por pregunta: la clase mayoritaria, una regla de referencia con la tasa histórica, regresión logística, bosque aleatorio (solo pregunta 24) y gradient boosting.
+
+### 10.1 Matriz de confusión e indicadores validados
+
+Matriz de confusión sobre la prueba de 2019 de la regla de referencia y del mejor modelo de cada pregunta. Las versiones con clima observado marcan el techo con un pronóstico perfecto; la operativa es la que se puede desplegar. VP = retrasos (o cancelaciones) detectados; FP = alertas falsas; FN = casos no detectados; VN = vuelos normales sin alerta. Las matrices en figura están en 5.8.
+
+| Pregunta y modelo (prueba 2019) | VP | FP | FN | VN | Precisión | Recall | F1 | AUC-PR |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 24 Regla de referencia (tasa aerolínea x franja) | 136,575 | 449,191 | 71,285 | 433,183 | 0.233 | 0.657 | 0.344 | 0.246 |
+| 24 Gradient boosting operativo (desplegable) | 106,625 | 95,962 | 101,235 | 786,412 | 0.526 | 0.513 | 0.520 | 0.592 |
+| 24 Gradient boosting operativo + clima (techo) | 115,136 | 89,765 | 92,724 | 792,609 | 0.562 | 0.554 | 0.558 | 0.632 |
+| 25 Regla de referencia (tasa aeropuerto x mes) | 2,884 | 65,108 | 17,286 | 1,027,975 | 0.042 | 0.143 | 0.065 | 0.029 |
+| 25 Gradient boosting de itinerario | 2,924 | 48,421 | 17,246 | 1,044,662 | 0.057 | 0.145 | 0.082 | 0.039 |
+| 25 Gradient boosting con clima (techo) | 3,237 | 8,739 | 16,933 | 1,084,344 | 0.270 | 0.160 | 0.201 | 0.145 |
+
+- **Lectura operativa (pregunta 24)**: la regla de referencia avisa de 586 mil vuelos para atinar en 137 mil; el modelo operativo avisa de 203 mil y atina en 107 mil. Pierde 30 mil retrasos detectados pero elimina 353 mil alertas falsas. Para una operación que tiene que reasignar puerta, tripulación o avión por cada alerta, esa reducción es la diferencia entre un sistema usable y uno que se ignora.
+- **Lectura operativa (pregunta 25)**: sin clima, 6 de cada 100 alertas de cancelación son reales; con el clima del día, 27 de cada 100, y las alertas falsas bajan de 48 mil a 9 mil. El recall se queda en 16 %: la mayoría de las cancelaciones de 2019 no se anuncian ni con el clima observado.
+- **Ordenamiento del riesgo**: el 10 % de vuelos con más puntaje concentra el 37.4 % de los retrasos (modelo operativo; 39.1 % con clima) y el 48.5 % de las cancelaciones (modelo con clima). Es la forma de uso que mejor resiste la baja precisión: priorizar, no decidir vuelo por vuelo.
+
+**Estabilidad del umbral.** Los indicadores se validan comprobando que el umbral elegido en 2018 se sostiene en 2019 y midiendo cuánto cae cuando cambia el régimen (2020). La prevalencia es la proporción real de positivos en cada partición.
+
+| Modelo y partición | Prevalencia | Precisión | Recall | AUC-PR |
+|---|---:|---:|---:|---:|
+| 24 Operativo, validación 2018 | 19.2 % | 0.524 | 0.506 | 0.588 |
+| 24 Operativo, prueba 2019 | 19.1 % | 0.526 | 0.513 | 0.592 |
+| 24 Operativo, 2020 ene-feb | 14.3 % | 0.427 | 0.466 | 0.502 |
+| 24 Operativo, 2020 mar-dic | 8.2 % | 0.264 | 0.315 | 0.301 |
+| 25 Con clima, validación 2018 | 1.6 % | 0.365 | 0.262 | 0.248 |
+| 25 Con clima, prueba 2019 | 1.8 % | 0.270 | 0.160 | 0.145 |
+| 25 Con clima, 2020 ene-feb | 1.0 % | 0.189 | 0.187 | 0.122 |
+| 25 Con clima, 2020 mar-dic | 7.7 % | 0.227 | 0.013 | 0.092 |
+
+- **Validado**: en la pregunta 24 los indicadores de validación y prueba son casi idénticos (diferencia de 0.004 en AUC-PR), así que el umbral y los hiperparámetros no están sobreajustados a 2018.
+- **Con reserva**: en la pregunta 25 el AUC-PR cae de 0.248 en validación a 0.145 en prueba. Hipótesis, no verificada: el modelo con clima depende de pocos días de tormenta y el peso de esos días cambia de un año a otro. El indicador que se reporta es el de 2019, el más bajo de los dos.
+- **Cambio de régimen**: de marzo a diciembre de 2020 el modelo de cancelación detecta el 1.3 % de los casos. Las cancelaciones de la pandemia no dependen del clima ni del itinerario. Cualquier despliegue necesita un monitoreo de la prevalencia y un criterio de reentrenamiento (10.4).
+
+### 10.2 Coherencia entre el dashboard y los datos reales
+
+Las 92 revisiones de `05_conciliacion_marts.md` cuadran: los conteos por año de las ocho vistas `mart` son idénticos a `dw.fact_flights`, los porcentajes coinciden dentro del redondeo a dos decimales, y las medianas y percentiles de los histogramas reproducen los de `percentile_cont` con diferencia de 0.0 minutos hasta el p99. Las dos diferencias de universo (Delaware fuera del mínimo de 5,000 vuelos en 3.5; minutos de causa de vuelos desviados en 5.2) están documentadas y no cambian ninguna conclusión. Cada cifra del dashboard tiene por tanto una consulta de `sql/analisis/` que la reproduce sobre la base completa.
+
+### 10.3 Resultados frente a los objetivos del negocio
+
+La tabla de la sección 7 compara cada objetivo con su meta: cuatro de las siete filas se cumplen (estacionalidad, causas controlables, documentación de COVID y modelo de la pregunta 24) y tres no (aeropuertos, aerolíneas y alerta de cancelación). Las tres que fallan describen el estado del sistema, no una falla del análisis: el cuartil peor de los aeropuertos grandes está 3.1 puntos arriba de la meta, 9 de 17 aerolíneas no llegan al 80 % en 2019, y la cancelación no se anuncia con recall de 20 % y precisión de 10 % a la vez con el umbral fijado en validación. Según la curva precisión-recall del modelo con clima, bajar el umbral da recall 20 % con precisión cercana a 24 %; es una decisión de negocio sobre cuántas alertas falsas se toleran, y queda registrada como ajuste pendiente. Las metas siguen siendo propuestas del Data Analyst hasta que el equipo las valide.
+
+### 10.4 Revisión del proceso y decisión
+
+- **Reproducibilidad y linaje**: muestra, clima, entrenamiento (10 pruebas automáticas) y conciliación corren desde cero con scripts de `modelos/` y `docs/analisis/`; las consultas del informe, con `sql/analisis/correr_todo.sh`. Linaje BTS -> `raw` -> `dw` -> `mart`, con el hash de los 132 archivos de origen en `docs/manifiesto_fuente.csv`.
+- **Correspondencia con la operación**: el modelo de itinerario usa solo lo que se conoce al programar el vuelo. El operativo supone que el tramo anterior se identifica por la matrícula programada y que su retraso de salida ya se conoce; si la aerolínea cambia de avión, la predicción pierde su base. Los modelos con clima usan clima observado, que no existe antes del vuelo: miden un techo.
+- **Supuestos y riesgos pendientes**: modelos sin calibrar (el puntaje ordena, no es una probabilidad); resultados sobre una muestra y no sobre los 67.2 M de vuelos; `periodo_covid` desde 2020-03-01; la clasificación de aerolíneas por tipo es la del catálogo del Data Administrator.
+
+**Decisión.**
+
+1. **Modelo operativo de la pregunta 24: pasa a piloto** como alerta temprana del mismo día (recomendación "Alerta temprana", sección 8). Condición: medir precisión y recall semanales contra los retrasos reales y recalibrar el umbral si la prevalencia se aleja más de 5 puntos de la de 2019.
+2. **Modelo de itinerario de la pregunta 24: se queda como herramienta de planificación** (qué rutas, horas y meses concentran riesgo), no como alerta. Es el que alimenta los hallazgos 5.1 a 5.3.
+3. **Modelo de cancelación (pregunta 25): no se despliega.** Sin pronóstico del clima no supera 6 % de precisión; con pronóstico el techo es 27 %. Se recomienda una iteración nueva cuando se integre un pronóstico diario.
+4. **Dashboard**: los KPI están conciliados y pueden publicarse con las definiciones de `01_preguntas_kpis.md`.
+
+### 10.5 Lista de mejoras futuras
+
+1. Sustituir el clima observado por el **pronóstico** del día anterior (NOAA NDFD o similar) para medir el desempeño real, no el techo.
+2. Cargar el clima diario a la base (`dw` o `mart`) para que el dashboard muestre el efecto del clima por aeropuerto, hoy visible solo en los modelos.
+3. **Calibrar** los puntajes (Platt o isotónica) para que se lean como probabilidades y se puedan fijar umbrales por costo de cada error.
+4. Recalibrar el umbral de cancelación con el negocio: recall 20 % con precisión 24 % es alcanzable con el modelo con clima.
+5. Entrenar sobre la **base completa** en vez de la muestra del 5 %, aprovechando el servidor fuera del horario de uso.
+6. Agregar al modelo operativo el estado del aeropuerto en la hora previa (retraso promedio de la última hora) y usar la hora del vuelo, no el día, para el clima.
+7. Resolver el 13 % de cancelaciones sin matrícula en 2019 para aplicar la variante operativa a la pregunta 25 sin fuga.
+8. Definir el **monitoreo** del despliegue: prevalencia semanal, precisión y recall por franja, y reentrenamiento anual o cuando el AUC-PR en producción caiga por debajo de 0.50.
