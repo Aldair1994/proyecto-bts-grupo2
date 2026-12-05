@@ -91,8 +91,7 @@ def p(texto, italica=False, centrado=False):
     par = doc.add_paragraph()
     r = par.add_run(texto)
     r.italic = italica
-    if centrado:
-        par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    par.alignment = WD_ALIGN_PARAGRAPH.CENTER if centrado else WD_ALIGN_PARAGRAPH.JUSTIFY
     return par
 
 
@@ -595,7 +594,7 @@ tabla(["Tarea", "Estado"], [
     ("Validar con el equipo las metas, la definición de periodo_covid y los eventos", "Pendiente"),
     ("Manifiesto con hash de los datos de NOAA", "Pendiente"),
     ("Reglas R01 a R13 dentro del ETL, con cuarentena", "Pendiente: hoy se verifican después de la carga con checks.sql"),
-    ("Etiqueta de versión en Git", "Pendiente"),
+    ("Etiqueta de versión en Git", "Hecho: 2.0.0"),
     ("Exportar a PDF", "Pendiente"),
 ], anchos=[11.0, 5.0])
 
