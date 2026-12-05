@@ -40,7 +40,7 @@ Sobre operados, la puntualidad del periodo es **81.70 %**; sin 2020 (2010-01 a 2
 
 - **Dato**: mediana **-5 min** (la mitad de los vuelos llega antes de hora), p25 -14, p75 +7, p95 +66, p99 +168, p99.9 +393, máximo 3,864 min (64 h). El promedio (4.2 min) es mayor que la mediana: **distribución muy asimétrica a la derecha**.
 - **Dato**: 61.9 % de los operados llega antes de la hora programada; 19.8 % entre 0 y 14 min tarde; 5.7 % llega con 60 min o más de retraso y 0.4 % con 4 h o más [7.5].
-- **Implicación para el dashboard**: los marts solo permiten **promedios** (no medianas). El retraso promedio sobrestima el retraso típico; usar el % a tiempo como métrica principal y el promedio solo como apoyo, con nota.
+- **Implicación para el dashboard**: las vistas resumidas solo permiten **promedios**; la mediana sale de las vistas de histograma (`mart.histograma_retraso_llegada`), que reproducen exactamente estos percentiles hasta el p99 (`05_conciliacion_marts.md`). El retraso promedio sobrestima el retraso típico; usar el % a tiempo como métrica principal y la mediana como retraso típico, con el promedio solo como apoyo y con nota.
 
 ### 2.4 Categorías de retraso [7.6]
 
@@ -125,7 +125,7 @@ Cada gráfico se eligió por el **trabajo que hace el dato** (comparar magnitude
 
 **Qué debe conservar el dashboard**
 
-- Mismas definiciones y universos que este informe: las medidas dividen sumas de las vistas `mart` (no promedian porcentajes), y con eso las 56 revisiones de `05_conciliacion_marts.md` cuadran.
+- Mismas definiciones y universos que este informe: las medidas dividen sumas de las vistas `mart` (no promedian porcentajes), y con eso las 92 revisiones de `05_conciliacion_marts.md` cuadran, incluidas las medianas desde los histogramas.
 - Filtros de fecha, aerolínea y aeropuerto en una sola fila arriba; el tipo de aerolínea como filtro o como paneles en el ranking.
 - El mapa por aeropuerto ya es posible: `mart.aeropuerto_mensual` trae latitud y longitud de los 394 aeropuertos desde el 2026-11-29.
 - Pendiente: las capturas del dashboard final y su lectura se agregan aquí cuando esté publicado.
