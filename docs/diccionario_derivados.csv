@@ -125,7 +125,45 @@ mart.rutas_anual,vuelos_a_tiempo,Conteo con estado_vuelo 'A tiempo',sql/build/30
 mart.rutas_anual,suma_retraso_llegada_min,Suma de minutos de retraso de llegada (con signo),sql/build/30_marts.sql
 mart.rutas_anual,n_retraso_llegada,Vuelos con retraso de llegada informado,sql/build/30_marts.sql
 mart.rutas_anual,distancia_millas,Distancia promedio de la ruta en millas,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,anio,Anio,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,periodo_covid,Verdadero desde el 1 de marzo de 2020,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,airline_id,Llave de dim_airline,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,aerolinea_codigo,Codigo Reporting_Airline,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,aerolinea_nombre,Nombre segun el catalogo,sql/build/30_marts.sql
+mart.histograma_retraso_llegada,tipo_aerolinea,"Tradicional, Bajo costo o Regional (catalogo)",sql/build/30_marts.sql
+mart.histograma_retraso_llegada,minuto,"Minuto entero del histograma (retraso de llegada, o duracion real menos programada); los extremos se agrupan",sql/build/30_marts.sql
+mart.histograma_retraso_llegada,vuelos,Conteo de vuelos operados en ese minuto,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,anio,Anio,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,periodo_covid,Verdadero desde el 1 de marzo de 2020,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,airline_id,Llave de dim_airline,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,aerolinea_codigo,Codigo Reporting_Airline,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,aerolinea_nombre,Nombre segun el catalogo,sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,tipo_aerolinea,"Tradicional, Bajo costo o Regional (catalogo)",sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,minuto,"Minuto entero del histograma (retraso de llegada, o duracion real menos programada); los extremos se agrupan",sql/build/30_marts.sql
+mart.histograma_duracion_diferencia,vuelos,Conteo de vuelos operados en ese minuto,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,anio,Anio,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,rol,Origen (salidas) o Destino (llegadas),sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,airline_id,Llave de dim_airline,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,aerolinea_codigo,Codigo Reporting_Airline,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,aerolinea_nombre,Nombre segun el catalogo,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,tipo_aerolinea,"Tradicional, Bajo costo o Regional (catalogo)",sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,airport_id,AirportID de BTS,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,codigo_iata,Codigo IATA mas reciente,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,aeropuerto_nombre,Nombre del aeropuerto,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,ciudad,Ciudad,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,estado,Estado o territorio,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_programados,Conteo de todos los vuelos,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_cancelados,Conteo de cancelados,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_desviados,Conteo de desviados,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_operados,Conteo de no cancelados ni desviados,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_a_tiempo,Conteo con estado_vuelo 'A tiempo',sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,vuelos_retrasados_15,"Retrasados 15 minutos o mas (salida en Origen, llegada en Destino)",sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,n_con_dato_15,Vuelos con ese indicador informado,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,suma_retraso_min,Suma de minutos de retraso segun el rol,sql/build/30_marts.sql
+mart.aerolinea_aeropuerto_anual,n_retraso,Vuelos con retraso informado segun el rol,sql/build/30_marts.sql
 dw.dim_airline,tipo_aerolinea,"Tradicional, Bajo costo o Regional",docs/catalogo_aerolineas.csv
+dw.dim_airline,anio_inicio,Primer anio con datos 2010-2020 de la aerolinea,docs/catalogo_aerolineas.csv
+dw.dim_airline,anio_fin,Ultimo anio con datos 2010-2020 de la aerolinea,docs/catalogo_aerolineas.csv
 dw.dim_airport,latitud,Latitud en grados decimales,OurAirports
 dw.dim_airport,longitud,Longitud en grados decimales,OurAirports
 dw.dim_airport,zona_horaria,Zona horaria IANA calculada desde las coordenadas,timezonefinder

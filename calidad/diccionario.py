@@ -158,12 +158,24 @@ DESC_MART = {
     "suma_taxi_min": "Suma de minutos de taxi segun el rol", "n_taxi": "Vuelos con taxi informado",
     "salidas_retrasadas_15": "Salidas 15 minutos o mas tarde", "n_salida_con_dato": "Salidas con ese indicador informado",
     "distancia_millas": "Distancia promedio de la ruta en millas",
+    "minuto": "Minuto entero del histograma (retraso de llegada, o duracion real menos programada); los extremos se agrupan",
+    "vuelos": "Conteo de vuelos operados en ese minuto",
 }
 VISTAS_MART = ["puntualidad_mensual_aerolinea", "aeropuerto_mensual", "patron_dia_hora", "serie_diaria", "rutas_anual"]
+# Vistas agregadas despues (PR 16): sus CSV viven en otro PR, asi que las columnas se listan aqui.
+VISTAS_MART_NUEVAS = {
+    "histograma_retraso_llegada": ["anio", "periodo_covid", "airline_id", "aerolinea_codigo", "aerolinea_nombre", "tipo_aerolinea", "minuto", "vuelos"],
+    "histograma_duracion_diferencia": ["anio", "periodo_covid", "airline_id", "aerolinea_codigo", "aerolinea_nombre", "tipo_aerolinea", "minuto", "vuelos"],
+    "aerolinea_aeropuerto_anual": ["anio", "rol", "airline_id", "aerolinea_codigo", "aerolinea_nombre", "tipo_aerolinea", "airport_id", "codigo_iata",
+                                   "aeropuerto_nombre", "ciudad", "estado", "vuelos_programados", "vuelos_cancelados", "vuelos_desviados",
+                                   "vuelos_operados", "vuelos_a_tiempo", "vuelos_retrasados_15", "n_con_dato_15", "suma_retraso_min", "n_retraso"],
+}
 
 # (conjunto, campo, descripcion, origen)
 DERIVADOS = [
     ("dw.dim_airline", "tipo_aerolinea", "Tradicional, Bajo costo o Regional", "docs/catalogo_aerolineas.csv"),
+    ("dw.dim_airline", "anio_inicio", "Primer anio con datos 2010-2020 de la aerolinea", "docs/catalogo_aerolineas.csv"),
+    ("dw.dim_airline", "anio_fin", "Ultimo anio con datos 2010-2020 de la aerolinea", "docs/catalogo_aerolineas.csv"),
     ("dw.dim_airport", "latitud", "Latitud en grados decimales", "OurAirports"),
     ("dw.dim_airport", "longitud", "Longitud en grados decimales", "OurAirports"),
     ("dw.dim_airport", "zona_horaria", "Zona horaria IANA calculada desde las coordenadas", "timezonefinder"),

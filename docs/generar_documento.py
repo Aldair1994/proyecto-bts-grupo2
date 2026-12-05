@@ -15,7 +15,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 B = Path(__file__).resolve().parent.parent   # raiz del repo
 sys.path.insert(0, str(B / "calidad"))
-from diccionario import CAMPOS, DERIVADOS, DESC_MART, EVENTOS, LOOKUPS, REGLAS, VISTAS_MART  # noqa: E402
+from diccionario import CAMPOS, DERIVADOS, DESC_MART, EVENTOS, LOOKUPS, REGLAS, VISTAS_MART, VISTAS_MART_NUEVAS  # noqa: E402
 
 OUT = B / "docs" / "Documento_CRISP-DM_Grupo2.docx"
 (B / "docs").mkdir(exist_ok=True)
@@ -40,6 +40,9 @@ pd.DataFrame([c + (RAW_MAP.get(c[0], "no se carga"),) for c in CAMPOS],
 _derivados = []
 for _v in VISTAS_MART:
     for _c in pd.read_csv(B / "docs" / f"mart_{_v}.csv", nrows=0).columns:
+        _derivados.append((f"mart.{_v}", _c, DESC_MART[_c], "sql/build/30_marts.sql"))
+for _v, _cols in VISTAS_MART_NUEVAS.items():
+    for _c in _cols:
         _derivados.append((f"mart.{_v}", _c, DESC_MART[_c], "sql/build/30_marts.sql"))
 pd.DataFrame(_derivados + DERIVADOS, columns=["conjunto", "campo", "descripcion", "origen"]
              ).to_csv(B / "docs" / "diccionario_derivados.csv", index=False, encoding="utf-8-sig")
@@ -278,6 +281,9 @@ tabla(["Conjunto", "Grano", "Uso"], [
     ("mart.patron_dia_hora", "Mes, día de la semana y hora", "Dashboard"),
     ("mart.serie_diaria", "Día", "Dashboard"),
     ("mart.rutas_anual", "Año y ruta", "Dashboard"),
+    ("mart.histograma_retraso_llegada", "Año, aerolínea y minuto de retraso", "Dashboard (R4, KPI-2)"),
+    ("mart.histograma_duracion_diferencia", "Año, aerolínea y minuto de diferencia de duración", "Dashboard (KPI-6)"),
+    ("mart.aerolinea_aeropuerto_anual", "Año, aerolínea, aeropuerto y rol", "Dashboard (R12)"),
     ("Coordenadas y zona horaria", "Aeropuerto", "dim_airport, mapa y asignación de estaciones"),
     ("Clima diario de NOAA", "Aeropuerto y día", "Modelos de las preguntas 24 y 25; no está en la base"),
 ], anchos=[6.0, 4.4, 5.6])
@@ -429,7 +435,7 @@ tabla(["Capa", "Contenido", "Quién escribe"], [
     ("raw", f"raw.flights: {N_RAW} columnas tipadas, una partición por año de 2010 a 2020", "etl/p3_load_raw.py"),
     ("ref", "Lookups de BTS (aerolíneas, aeropuertos), catálogo de aerolíneas, feriados de EE. UU. y coordenadas de aeropuertos", "etl/p4_load_reference.py"),
     ("dw", "Modelo estrella: fact_flights particionada por año y sus dimensiones", "etl/p5_build_star.py"),
-    ("mart", "Cinco vistas materializadas con conteos y sumas para el dashboard; se exportan a docs/mart_*.csv", "etl/p6_build_marts.py"),
+    ("mart", "Ocho vistas materializadas con conteos y sumas para el dashboard; se exportan a docs/mart_*.csv", "etl/p6_build_marts.py"),
     ("cuarentena (propuesta)", "Registros que fallen una regla R01 a R13, con el código de la regla; aún no existe en el ETL", "Por acordar con Data Engineering"),
 ], anchos=[2.6, 10.0, 3.4])
 p("Para el linaje proponemos que cada versión del dataset registre qué archivos del manifiesto la alimentaron y cuántas filas entraron "
