@@ -192,7 +192,7 @@ Cada gráfico se eligió por el **trabajo que hace el dato** (comparar magnitude
 - **Dos picos de retraso al año**: verano (tormentas, más vuelos) e invierno (nieve, más cancelaciones: enero 2.69 % y febrero 2.91 %).
 - **Feriados**: no empeoran la operación. Los feriados entre semana tienen 82.16 % a tiempo frente a 80.59 % de los días normales, con ~9 % menos vuelos por día [4.7]. Acción de Gracias es el mejor día del año (91.94 % a tiempo, 0.17 % cancelados); el peor feriado es Año Nuevo observado (70.14 %) y el Día de los Presidentes, en febrero (76.74 %, 2.89 % cancelados) [4.8].
 - **Demanda semanal**: el pico está en las semanas 28 a 31 (julio, ~128 mil vuelos por semana) y el valle en las semanas 47 a 52 (~115 mil) [4.9].
-- **Tendencia anual** (KPI-1): 81.4 % (2010) → 83.1 % (2012, mejor año pre-COVID) → **78.2 % (2014, peor año)** → 80.9 % (2019) → 90.2 % (2020). **No hay mejora sostenida entre 2010 y 2019.** Los peores meses fueron dic-2013 (71.06 %) y ene-2014 (72.71 %, 6.54 % cancelados), que coinciden con el vórtice polar (`docs/eventos_externos.csv`, E09).
+- **Tendencia anual** (KPI-1): 81.4 % (2010) → 83.1 % (2012, mejor año pre-COVID) → **78.2 % (2014, peor año)** → 80.9 % (2019) → 90.2 % (2020). **No hay mejora sostenida entre 2010 y 2019.** Los peores meses fueron dic-2013 (71.06 %) y ene-2014 (72.71 %, 6.54 % cancelados), que coinciden con la tormenta de nieve y la irrupción ártica de enero de 2014 (`docs/eventos_externos.csv`, E09A y E09B; impacto operativo hasta el 8 de enero).
 
 ### 5.3 Puntualidad por aerolínea (Objetivo 3) [2.1, 2.2, 2.4, 2.5, 6.3]
 
