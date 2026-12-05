@@ -57,3 +57,25 @@ Formato de versiones: MAYOR.MENOR.PARCHE. Mayor si cambia el esquema, menor si c
 - `docs/columnas.md`: la cantidad de `Sin dato` es 352, no ~969.
 - `sql/quality/checks.sql`: se corrige el comando de uso escrito en el encabezado.
 
+## [2.0.0] - Data Administrator
+
+Sube la version mayor porque cambio el esquema: capa nueva `mart` y columnas nuevas en las dimensiones. Recoge cambios de Data Engineering y del Data Analyst que no estaban registrados.
+
+### Agregado
+- Esquema `mart` con ocho vistas materializadas (cinco originales y tres del PR 16: dos histogramas y el cruce aerolinea x aeropuerto; `sql/build/30_marts.sql`, paso `marts`). Los CSV de las cinco originales estan en `docs/mart_*.csv`.
+- `dw.dim_airline`: columnas `tipo_aerolinea`, `anio_inicio` y `anio_fin`, desde el catalogo.
+- Coordenadas y zona horaria de los 394 aeropuertos (`data/lookups/airport_coords.csv`; OurAirports y timezonefinder), 2026-11-29.
+- Clima diario de NOAA GHCN-Daily para los modelos (`modelos/descargar_clima.py`, `data/lookups/airport_estacion_clima.csv`), descargado el 2026-11-30. No se carga a la base.
+- `docs/diccionario_derivados.csv`: columnas de `mart`, coordenadas, estaciones y clima.
+- `docs/fuentes_aerolineas.csv` y `docs/fuentes_eventos.csv`: respaldo de la clasificacion y de los eventos, buscado con ayuda de IA. El Data Administrator reviso los enlaces de los eventos.
+- Documento CRISP-DM: capitulos de Data Engineering y Data Analyst, acceso al servidor, uso de IA del Data Administrator y fuentes complementarias.
+
+### Cambiado
+- `categoria_retraso`: el valor `A tiempo` pasa a `Sin retraso` (0 minutos o menos).
+- `docs/eventos_externos.csv` (cambio menor de definicion): tras una auditoria de fechas hecha con Copilot Researcher, E06 termina el 2013-04-27, E10 queda con fin provisional el 2014-10-13, E19 va del 2018-01-11 al 2018-04-25, E24 pasa de ~95 % a 96.1 % y E25 se declara corte analitico del equipo.
+- `docs/eventos_externos.csv` y `docs/fuentes_eventos.csv` (segunda auditoria con Copilot Researcher): E02, E03, E04, E05 y E23 se acortan al impacto meteorologico documentado; E27 pasa a 2014-02-11/13; E09, E17, E20 y E26 se dividen en E09A/B, E17A/B/C, E20A/B y E26A/B porque mezclaban fenomenos distintos (30 a 35 filas). Se agregan enlaces oficiales de NWS, WPC, NHC y Port Authority, revisados por el Data Administrator.
+- `docs/eventos_externos.csv` (cambio menor de definicion, propuesto en la revision del PR 15): columna `fin_impacto_operativo` para los eventos de clima. Es el ultimo dia despues de `fin` en que la tasa nacional de cancelacion diaria sigue por encima del percentil 90 de 2010-2019 (3.42 %), con tope de 7 dias; en tormentas seguidas (E09A/B, E26A/B) el impacto de A llega hasta el de B. La tasa es nacional: en eventos que pegan en pocos aeropuertos (E15, E17C, E20A, E20B, E23) la columna queda igual a `fin`. Es un dato empirico de contexto calculado con BTS, no un filtro de exclusion; `inicio` y `fin` no cambian.
+- `docs/evidencia/auditoria_eventos_1.pdf` y `auditoria_eventos_2.pdf`: informes de Copilot Researcher que respaldan los cambios de fechas y los enlaces nuevos. Son el rastro de la auditoria; las fuentes oficiales siguen en `docs/fuentes_eventos.csv`.
+- `docs/fuentes_aerolineas.csv`: PSA, Endeavor y Republic quedan respaldadas por el sitio oficial de cada empresa; Hawaiian sigue como criterio del equipo.
+- Las consultas de analisis toman el tipo de aerolinea de `dw.dim_airline.tipo_aerolinea`.
+- Documento CRISP-DM: seis objetivos (antes cinco), tabla de capas con `mart`, seccion 5.3 corregida (las aerolineas se unen por codigo, no por identificador numerico) y pendientes al dia.
