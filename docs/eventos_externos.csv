@@ -7,7 +7,7 @@ E05,2012-10-28,2012-10-30,Clima,"Huracan Sandy, cierre de aeropuertos de Nueva Y
 E06,2013-04-21,2013-04-27,Politico y operativo,Recortes presupuestarios (sequester): dias de licencia obligatoria a controladores,"Nacional, 7 dias",Bandera es_evento; buen caso para el objetivo NAS,
 E07,2013-10-01,2013-10-16,Politico,Cierre del gobierno federal (los controladores siguieron trabajando),"Nacional, efecto limitado",Bandera informativa,
 E08,2013-11-01,2013-11-01,Seguridad,Tiroteo en el aeropuerto de Los Angeles (LAX),"Local, un dia",Bandera local; no justifica corte,
-E09A,2014-01-02,2014-01-03,Clima,Tormenta de nieve en el noreste (primera parte del episodio de enero de 2014),"Regional, 2 dias",Bandera es_evento,2014-01-04
+E09A,2014-01-02,2014-01-03,Clima,Tormenta de nieve en el noreste (primera parte del episodio de enero de 2014),"Regional, 2 dias",Bandera es_evento,2014-01-08
 E09B,2014-01-05,2014-01-07,Clima,"Irrupcion artica y frio severo en el noreste y medio oeste (Hercules es un alias externo, no un nombre oficial de NOAA)","Regional, 3 dias",Bandera es_evento; el 4-ene es transicion y el 8-ene no tiene respaldo,2014-01-08
 E10,2014-09-26,2014-10-13,Operativo,Incendio en el centro de control de la FAA en Chicago (Aurora); fecha de fin provisional,"Local con efecto nacional, unas dos semanas",Bandera es_evento; analizar O'Hare y Midway aparte,
 E11,2014-12-28,2014-12-28,Corporativo,AirTran deja de operar como marca y pasa a Southwest,Cambio de serie por aerolinea,Anotar en dim_airline,
@@ -28,7 +28,7 @@ E22,2019-03-13,2020-12-31,Flota,Suspension de los Boeing 737 MAX en EE. UU. (la 
 E23,2019-09-02,2019-09-06,Clima,Huracan Dorian (aproximacion y impacto en Florida y las Carolinas; sin landfall en Florida),"Regional, 5 dias","Bandera es_evento; para Florida sola, 2 al 4 de septiembre",2019-09-06
 E24,2020-03-01,2020-06-30,Sanitario,"Pandemia de COVID-19: emergencia nacional proclamada el 13-mar (con efecto desde el 1-mar), caida de pasajeros de 96.1 % en abril de 2020 frente a abril de 2019","Nacional y total, la mayor ruptura del periodo",Corte propio; 2020 se reporta con y sin ese tramo,
 E25,2020-07-01,2020-12-31,Sanitario,Recuperacion parcial del trafico con capacidad reducida,Nacional,"Corte propio del equipo (periodo_covid = recuperacion); julio es un corte analitico, no un inicio oficial",
-E26A,2010-02-05,2010-02-06,Clima,Gran tormenta de nieve del Atlantico medio,"Regional, 2 dias",Bandera es_evento; detectado en el dato,2010-02-08
+E26A,2010-02-05,2010-02-06,Clima,Gran tormenta de nieve del Atlantico medio,"Regional, 2 dias",Bandera es_evento; detectado en el dato,2010-02-13
 E26B,2010-02-09,2010-02-10,Clima,Segunda tormenta de nieve en el Atlantico medio y noreste (pico de 23.4 % de cancelaciones el 10-feb),"Regional, 2 dias",Bandera es_evento; detectado en el dato; los dias 7 y 8 no se imputan a ninguna tormenta,2010-02-13
 E27,2014-02-11,2014-02-13,Clima,Tormenta invernal en el sureste y noreste (27.5 % de cancelaciones el 13-feb),"Regional, 3 dias",Bandera es_evento; detectado en el dato,2014-02-15
 E28,2017-03-14,2017-03-14,Clima,Tormenta invernal en el noreste (25.0 % de cancelaciones),"Regional, un dia",Bandera es_evento; detectado en el dato,2017-03-15

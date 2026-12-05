@@ -22,7 +22,7 @@ OUT = B / "docs" / "Documento_CRISP-DM_Grupo2.docx"
 _ev = pd.DataFrame(EVENTOS, columns=["id", "inicio", "fin", "tipo", "evento", "alcance", "tratamiento"])
 
 # fin_impacto_operativo: ultimo dia, despues de fin, en que la tasa NACIONAL de cancelacion diaria sigue por encima del
-# percentil 90 de 2010-2019. Solo eventos de clima, tope de 7 dias, y sin pasar del inicio del evento hermano (A/B).
+# percentil 90 de 2010-2019. Solo eventos de clima y con tope de 7 dias. En tormentas seguidas (A/B) el impacto de A llega hasta el de B.
 # Es un dato empirico de contexto (BTS, regla del equipo), no un filtro de exclusion.
 _sd = pd.read_csv(B / "docs" / "mart_serie_diaria.csv", parse_dates=["fecha"])
 _sd["tasa"] = _sd["vuelos_cancelados"] / _sd["vuelos_programados"] * 100
@@ -35,10 +35,6 @@ def _fin_operativo(r):
         return ""
     fin = pd.Timestamp(r["fin"])
     tope = fin + pd.Timedelta(days=7)
-    if r["id"][-1] == "A":
-        hermano = _ev[_ev["id"] == r["id"][:-1] + "B"]
-        if len(hermano):
-            tope = min(tope, pd.Timestamp(hermano.iloc[0]["inicio"]) - pd.Timedelta(days=1))
     cur = fin
     while cur < tope and _tasa.get(cur + pd.Timedelta(days=1), 0) >= UMBRAL_CANCEL:
         cur += pd.Timedelta(days=1)
@@ -416,7 +412,9 @@ p("Los datos de cancelación mostraron que en E02, E03, E04 y E05 los días reco
   f"sigue por encima del percentil 90 de 2010 a 2019 ({UMBRAL_CANCEL:.2f} %), con tope de 7 días y solo en eventos de clima. "
   "Para Sandy (E05) da el 1 de noviembre de 2012. Es un dato empírico de contexto, calculado con BTS, y no un filtro de exclusión: usarlo para "
   "excluir días tomaría el criterio del mismo dato que se quiere explicar. La tasa es nacional, así que en eventos regionales como Sandy en Nueva York "
-  "el impacto local puede durar más de lo que muestra el promedio. Las fechas inicio y fin siguen siendo las meteorológicas con fuente.")
+  "el impacto local puede durar más de lo que muestra el promedio; por eso en E15, E17C, E20A, E20B y E23, que pegaron en pocos aeropuertos, la tasa nacional nunca pasa del umbral y la columna queda igual a fin. "
+  "En las tormentas seguidas, el impacto de E09A llega hasta el de E09B (8 de enero de 2014) y el de E26A hasta el de E26B (13 de febrero de 2010), así que conviene no contar dos veces esos días. "
+  "Las fechas inicio y fin siguen siendo las meteorológicas con fuente.")
 p("Quedan con reservas el fin de E12 y el intervalo de Delta en E14, que no tienen fuente primaria; la duración de 11 horas del apagón "
   "de E18; la fecha de fin de E10; y la recuperación de E05 del 31 de octubre al 2 de noviembre, que necesita una fuente de reapertura. "
   "De E08 y E16 no hay hora de normalización. Las cifras de cancelación de E26 a E30 salen de nuestros datos y no de esas fuentes.")
