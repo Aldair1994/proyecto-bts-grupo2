@@ -62,6 +62,7 @@ Formato de versiones: MAYOR.MENOR.PARCHE. Mayor si cambia el esquema, menor si c
 Sube la version mayor porque cambio el esquema: capa nueva `mart` y columnas nuevas en las dimensiones. Recoge cambios de Data Engineering y del Data Analyst que no estaban registrados.
 
 ### Agregado
+- `docs/Documento_CRISP-DM_Grupo2.pdf`: exportación final del documento.
 - Esquema `mart` con ocho vistas materializadas (cinco originales y tres del PR 16: dos histogramas y el cruce aerolinea x aeropuerto; `sql/build/30_marts.sql`, paso `marts`). Los CSV de las cinco originales estan en `docs/mart_*.csv`.
 - `dw.dim_airline`: columnas `tipo_aerolinea`, `anio_inicio` y `anio_fin`, desde el catalogo.
 - Coordenadas y zona horaria de los 394 aeropuertos (`data/lookups/airport_coords.csv`; OurAirports y timezonefinder), 2026-11-29.
