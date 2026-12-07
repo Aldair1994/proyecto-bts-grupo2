@@ -23,7 +23,7 @@ BTS Get Lookup Table + feriados ─▶ p4_load_reference ─▶ ref.*           
 
 | Capa | Contenido |
 |---|---|
-| `raw` | 46 columnas seleccionadas de BTS, tipadas. Una partición por año, de 2010 a 2020 |
+| `raw` | 46 columnas seleccionadas de BTS, tipadas. Una partición por año, de 2010 a 2020. Incluye `raw.cuarentena` con los vuelos que fallan una regla de calidad |
 | `ref` | Lookups de BTS (aerolíneas, aeropuertos), feriados de EE. UU. y coordenadas (opcional) |
 | `dw`  | `fact_flights` (particionada por año) + `dim_fecha`, `dim_airline`, `dim_airport`, `dim_bloque_horario`, `dim_cancelacion` |
 | `mart` | Vistas materializadas resumidas para el dashboard (ver [`docs/marts.md`](docs/marts.md)) |
@@ -76,6 +76,8 @@ docker compose run --rm etl python etl/run_pipeline.py --steps load reference st
 ```
 
 Cada paso se puede repetir sin duplicar datos: los meses ya descargados, convertidos o cargados se omiten. Los zips se conservan por defecto (para regenerar el Parquet si cambian las columnas); para liberar espacio usar `--delete-zip`. Para recargar un mes: `python etl/p3_load_raw.py --start 2015 --end 2015 --force`.
+
+Después del modelo estrella, `--steps marts cuarentena` construye el mart y la cuarentena de calidad (`raw.cuarentena`: vuelos que fallan una regla R01 a R13, sin borrarlos de la base).
 
 Los logs quedan en `data/logs/pipeline_AAAAMMDD.log`.
 

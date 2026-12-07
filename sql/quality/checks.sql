@@ -95,3 +95,18 @@ FROM resultado;
 SELECT (SELECT count(*) FROM raw.flights)  AS filas_raw,
        (SELECT count(*) FROM dw.fact_flights) AS filas_fact,
        (SELECT count(*) FROM raw.flights) - (SELECT count(*) FROM dw.fact_flights) AS diferencia;
+
+-- 4. Cuarentena (paso cuarentena, sql/build/40_cuarentena.sql): filas por regla contra lo esperado.
+--    No cambia raw.flights: el total de la parte 3 debe seguir en 67,249,397.
+WITH esperado(regla, esperado) AS (
+    VALUES ('R01', 4), ('R02', 0), ('R04', 0), ('R05', 0), ('R06', 0),
+           ('R07', 969), ('R08', 352), ('R09', 2), ('R10', 0)
+),
+encontrado AS (
+    SELECT regla, count(*) AS encontrado FROM raw.cuarentena GROUP BY regla
+)
+SELECT e.regla, coalesce(c.encontrado, 0) AS encontrado, e.esperado,
+       CASE WHEN coalesce(c.encontrado, 0) = e.esperado THEN 'OK' ELSE 'REVISAR' END AS estado
+FROM esperado e
+LEFT JOIN encontrado c USING (regla)
+ORDER BY e.regla;
