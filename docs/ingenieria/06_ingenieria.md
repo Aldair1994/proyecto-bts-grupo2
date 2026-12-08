@@ -22,7 +22,7 @@ La solución tiene cuatro capas en una sola base PostgreSQL 16, más los archivo
 
 ### 3.1 Pasos del pipeline
 
-El pipeline está separado en seis scripts, uno por fase, siguiendo la recomendación del catedrático de que cada fase tenga su propio script para saber exactamente cuál falló. `etl/run_pipeline.py` los orquesta y cada uno se puede correr por separado.
+El pipeline está separado en siete scripts, uno por fase, siguiendo la recomendación del catedrático de que cada fase tenga su propio script para saber exactamente cuál falló. `etl/run_pipeline.py` los orquesta y cada uno se puede correr por separado.
 
 | Paso | Script | Qué hace | Cómo evita duplicar | Tiempo medido en el servidor |
 |---|---|---|---|---|
@@ -31,7 +31,8 @@ El pipeline está separado en seis scripts, uno por fase, siguiendo la recomenda
 | 3 | `p3_load_raw.py` | Carga cada mes a `raw.flights` con `COPY` en su propia transacción | Borra el mes antes de cargarlo; registra en `raw.load_log` | ~12 s por mes |
 | 4 | `p4_load_reference.py` | Carga lookups, catálogo, feriados y coordenadas a `ref.*` | `TRUNCATE` y recarga completa | Segundos |
 | 5 | `p5_build_star.py` | Construye dimensiones y la tabla de hechos, un año a la vez | `ON CONFLICT` en dimensiones; borra el año antes de recargarlo | ~5 min por año |
-| 6 | `p6_build_marts.py` | Recrea las 5 vistas del esquema `mart` | Borra y recrea cada vista | 15 a 20 min |
+| 6 | `p6_build_marts.py` | Recrea las 8 vistas del esquema `mart` | Borra y recrea cada vista | 15 a 20 min |
+| 7 | `p7_cuarentena.py` | Copia a `raw.cuarentena` la clave de cada vuelo que falla una regla R01 a R13, con la regla y un detalle. No borra ni cambia `raw.flights`, la tabla de hechos ni el mart | Borra el año en la cuarentena antes de recalcularlo | 10 a 20 min |
 
 - **Idempotencia**: todos los pasos se pueden repetir sin duplicar datos. Esto permitió, por ejemplo, cargar 2010-2015 y 2016-2020 en paralelo (dos integrantes) y construir el modelo estrella en dos tandas.
 - **Bitácora**: cada paso escribe en `data/logs/pipeline_AAAAMMDD.log` (inicio, filas por mes, errores), además de la consola.
@@ -101,6 +102,7 @@ Cada cifra se comparó contra una fuente independiente, no solo contra el propio
 
 - **Integridad de la fuente**: el Data Administrator verificó los 132 ZIP del servidor contra los hashes SHA-256 de su manifiesto: 132 de 132 coinciden (`calidad/verificar_descargas.py`).
 - **Reglas de calidad**: `sql/quality/checks.sql` (reglas R01 a R13) pasó completo sobre la base cargada. La evidencia está en `docs/calidad/servidor/`.
+- **Cuarentena**: el paso 7 aparta en `raw.cuarentena` los vuelos que fallan R01, R02, R04 a R10, sin sacarlos de la base: 4 copias duplicadas (R01), 969 vuelos normales sin dato de retraso (R07), 352 con `arr_del15` incoherente (R08) y 2 con causas que no suman (R09); las demás reglas dan 0. No entran los 39,234 cancelados con hora de salida (R06, son reales), los 635 retrasos atípicos (R11, solo se marcan), ni R03 (el tipo `boolean` ya lo garantiza), R12 (conciliación por mes, arriba) y R13 (la caída de 2020 es real). Como no se borra nada, el total sigue en 67,249,397 y el mart no cambia.
 - **Contra la cifra oficial**: sobre todos los vuelos programados, 2010 da 79.8 % a tiempo, la cifra que publicó BTS para ese año.
 - **Dashboard contra informe**: el Data Analyst concilió las vistas `mart` contra las consultas de análisis: las 55 revisiones cuadran (`docs/analisis/05_conciliacion_marts.md`).
 
@@ -221,7 +223,7 @@ Los lineamientos del capítulo 5 son la propuesta del Data Administrator; esto e
 | Horas en minutos desde medianoche y en UTC | Pendiente | Hoy se guardan como `hhmm` en hora local. Con la zona horaria de cada aeropuerto ya cargada, se puede agregar una vista con salida y llegada en UTC |
 | Banderas como SMALLINT 0/1 con prefijo `es_` | Distinto | Se usó `boolean` nativo de PostgreSQL (`cancelado`, `desviado`); Power BI lo interpreta igual |
 | Bandera `es_atipico` para retrasos extremos | Pendiente | `categoria_retraso = 'Extremo'` cubre buena parte del uso |
-| Tabla de cuarentena por regla R01 a R13 | Pendiente | Las reglas se verifican después de la carga con `sql/quality/checks.sql` y todas pasaron |
+| Tabla de cuarentena por regla R01 a R13 | Hecho (mínimo viable) | `raw.cuarentena` (paso 7) guarda la clave del vuelo, la regla y un detalle. Los vuelos se marcan pero no se sacan de `raw.flights`, para no cambiar los resultados. Siguiente paso: excluir de los promedios los que se decida rechazar |
 | `es_evento` y `evento_id` en `dim_fecha` | Pendiente | `docs/eventos_externos.csv` ya existe; falta cargarlo a `ref` y unirlo a la dimensión |
 | Orquestación con Airflow | No se usó | Los scripts por fase con bitácora e idempotencia cumplen la función a esta escala |
 | Llave de aerolínea por identificador numérico (`DOT_ID`) | Distinto | `dim_airline` se une por el código `Reporting_Airline`; OH reúne a Comair (2010) y PSA (2018-2020) en una fila. Siguiente paso: usar `DOT_ID_Reporting_Airline` como llave, que distingue a las dos empresas, y reconstruir la tabla de hechos |
@@ -241,11 +243,11 @@ Los lineamientos del capítulo 5 son la propuesta del Data Administrator; esto e
 2. Levantar la base: `docker compose up -d db`. La primera vez crea los esquemas y las particiones.
 3. Construir la imagen del ETL: `docker compose --profile etl build`.
 4. Correr el pipeline completo: `docker compose --profile etl run --rm etl python etl/run_pipeline.py --start 2010 --end 2020`.
-5. Verificar: `raw.load_log` debe tener 132 meses y 67,249,397 filas, y correr `sql/quality/checks.sql`.
+5. Verificar: `raw.load_log` debe tener 132 meses y 67,249,397 filas, y correr `sql/quality/checks.sql` (la parte 4 compara la cuarentena por regla con lo esperado).
 
 ### 9.3 Operación
 
-- **Correr un solo paso**: agregar `--steps` con uno o varios de `download`, `parquet`, `load`, `reference`, `star` y `marts`.
+- **Correr un solo paso**: agregar `--steps` con uno o varios de `download`, `parquet`, `load`, `reference`, `star`, `marts` y `cuarentena`.
 - **Repartir la carga entre dos personas**: cada una corre su rango de años con `--start` y `--end`; después, una sola corre `--steps reference star marts`.
 - **Recargar un mes**: `python etl/p3_load_raw.py --start 2015 --end 2015 --force` y luego reconstruir ese año con el paso `star`.
 - **Agregar una columna de BTS**: editarla en `etl/config.py` y en `sql/init/01_raw_flights.sql`, y regenerar desde el paso `parquet`.

@@ -70,6 +70,7 @@ Sube la version mayor porque cambio el esquema: capa nueva `mart` y columnas nue
 - `docs/diccionario_derivados.csv`: columnas de `mart`, coordenadas, estaciones y clima.
 - `docs/fuentes_aerolineas.csv` y `docs/fuentes_eventos.csv`: respaldo de la clasificacion y de los eventos, buscado con ayuda de IA. El Data Administrator reviso los enlaces de los eventos.
 - Documento CRISP-DM: capitulos de Data Engineering y Data Analyst, acceso al servidor, uso de IA del Data Administrator y fuentes complementarias.
+- `raw.cuarentena` y paso `cuarentena` del pipeline (`etl/p7_cuarentena.py`, `sql/build/40_cuarentena.sql`): guarda la clave de cada vuelo que falla R01, R02 o R04 a R10, con la regla y un detalle. No borra ni cambia `raw.flights`, la tabla de hechos ni el mart. `sql/quality/checks.sql` parte 4 compara la cuarentena con lo esperado.
 
 ### Cambiado
 - `categoria_retraso`: el valor `A tiempo` pasa a `Sin retraso` (0 minutos o menos).

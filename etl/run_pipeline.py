@@ -4,6 +4,7 @@ Uso:
     python etl/run_pipeline.py --start 2010 --end 2015
     python etl/run_pipeline.py --start 2016 --end 2020 --steps download parquet load
     python etl/run_pipeline.py --steps reference star
+    python etl/run_pipeline.py --steps cuarentena
 
 Pasos, en orden:
     download   p1_download.py        zips mensuales de BTS -> data/raw_zip/
@@ -12,6 +13,7 @@ Pasos, en orden:
     reference  p4_load_reference.py  lookups de BTS + feriados -> ref.*
     star       p5_build_star.py      raw + ref -> dw.* (modelo estrella)
     marts      p6_build_marts.py     dw.* -> mart.* (vistas resumidas para el dashboard)
+    cuarentena p7_cuarentena.py      reglas de calidad R01-R13 -> raw.cuarentena (no borra nada)
 """
 
 import argparse
@@ -23,11 +25,12 @@ import p3_load_raw
 import p4_load_reference
 import p5_build_star
 import p6_build_marts
+import p7_cuarentena
 from common import get_logger
 from config import YEAR_END, YEAR_START
 
 log = get_logger("pipeline")
-ALL_STEPS = ["download", "parquet", "load", "reference", "star", "marts"]
+ALL_STEPS = ["download", "parquet", "load", "reference", "star", "marts", "cuarentena"]
 
 
 def main() -> int:
@@ -53,6 +56,8 @@ def main() -> int:
         p5_build_star.main(a.start, a.end)
     if "marts" in a.steps:
         p6_build_marts.main()
+    if "cuarentena" in a.steps:
+        p7_cuarentena.main(a.start, a.end)
 
     if problems:
         pend = sorted(set(problems))
