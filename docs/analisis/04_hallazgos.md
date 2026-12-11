@@ -373,9 +373,9 @@ Se entrenaron cinco variantes según **cuándo** se hace la predicción y **con 
 
 ## 7. Conclusiones (valor actual de cada objetivo frente a su meta)
 
-Las metas son **propuestas del Data Analyst, por validar con el equipo** (detalle en `01_preguntas_kpis.md`).
+Las metas las propuso el Data Analyst y el equipo las **validó** (detalle en `01_preguntas_kpis.md`).
 
-| Objetivo | Valor actual | Meta propuesta | Estado |
+| Objetivo | Valor actual | Meta | Estado |
 |---|---|---|---|
 | 1. Aeropuertos | KPI-4 global 17.64 %; hubs 18.77 % vs. resto 15.47 %; peor grande MDW 25.39 %, mejor SLC 12.34 %. Cuartil peor de los 30 grandes: 21.7 % | Cuartil peor de los 30 grandes en 18.6 % (mediana actual de los grandes) | No cumplida (faltan 3.1 puntos) |
 | 2. Estacionalidad | Meses críticos: junio, julio, diciembre; franja crítica 17:00-21:59 (73.5-75.3 %) | Identificar los 3 meses y las 5 horas críticas | Cumplida |
@@ -450,7 +450,7 @@ Las 92 revisiones de `05_conciliacion_marts.md` cuadran: los conteos por año de
 
 ### 10.3 Resultados frente a los objetivos del negocio
 
-La tabla de la sección 7 compara cada objetivo con su meta: cuatro de las siete filas se cumplen (estacionalidad, causas controlables, documentación de COVID y modelo de la pregunta 24) y tres no (aeropuertos, aerolíneas y alerta de cancelación). Las tres que fallan describen el estado del sistema, no una falla del análisis: el cuartil peor de los aeropuertos grandes está 3.1 puntos arriba de la meta, 9 de 17 aerolíneas no llegan al 80 % en 2019, y la cancelación no se anuncia con recall de 20 % y precisión de 10 % a la vez con el umbral de F1 máximo. Para esa meta se midió un punto de operación alternativo con el modelo con clima: el umbral que da recall 30 % en validación produce en prueba recall 20.5 % y precisión 23.6 %, con 17,555 alertas en lugar de 11,976 (`umbrales_p25.csv`). La meta se cumple con reserva: el umbral se eligió para alcanzarla, el salto de 30 % a 20.5 % entre validación y prueba muestra que el recall de este modelo no es estable de un año a otro, y la cifra sigue siendo un techo por usar clima observado. Elegir el umbral es una decisión de negocio sobre cuántas alertas falsas se toleran. Las metas siguen siendo propuestas del Data Analyst hasta que el equipo las valide.
+La tabla de la sección 7 compara cada objetivo con su meta: cuatro de las siete filas se cumplen (estacionalidad, causas controlables, documentación de COVID y modelo de la pregunta 24) y tres no (aeropuertos, aerolíneas y alerta de cancelación). Las tres que fallan describen el estado del sistema, no una falla del análisis: el cuartil peor de los aeropuertos grandes está 3.1 puntos arriba de la meta, 9 de 17 aerolíneas no llegan al 80 % en 2019, y la cancelación no se anuncia con recall de 20 % y precisión de 10 % a la vez con el umbral de F1 máximo. Para esa meta se midió un punto de operación alternativo con el modelo con clima: el umbral que da recall 30 % en validación produce en prueba recall 20.5 % y precisión 23.6 %, con 17,555 alertas en lugar de 11,976 (`umbrales_p25.csv`). La meta se cumple con reserva: el umbral se eligió para alcanzarla, el salto de 30 % a 20.5 % entre validación y prueba muestra que el recall de este modelo no es estable de un año a otro, y la cifra sigue siendo un techo por usar clima observado. Elegir el umbral es una decisión de negocio sobre cuántas alertas falsas se toleran.
 
 ### 10.4 Revisión del proceso y decisión
 
