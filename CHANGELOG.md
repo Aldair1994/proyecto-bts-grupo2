@@ -62,6 +62,7 @@ Formato de versiones: MAYOR.MENOR.PARCHE. Mayor si cambia el esquema, menor si c
 Sube la version mayor porque cambio el esquema: capa nueva `mart` y columnas nuevas en las dimensiones. Recoge cambios de Data Engineering y del Data Analyst que no estaban registrados.
 
 ### Agregado
+- Capítulo 10 del documento con las 10 páginas del dashboard de Power BI (`docs/dashboard/pagina-*.png`, generadas desde `dashboard/dashboard_bts_grupo2.pdf`).
 - `docs/Documento_CRISP-DM_Grupo2.pdf`: exportación final del documento.
 - Esquema `mart` con ocho vistas materializadas (cinco originales y tres del PR 16: dos histogramas y el cruce aerolinea x aeropuerto; `sql/build/30_marts.sql`, paso `marts`). Los CSV de las cinco originales estan en `docs/mart_*.csv`.
 - `dw.dim_airline`: columnas `tipo_aerolinea`, `anio_inicio` y `anio_fin`, desde el catalogo.

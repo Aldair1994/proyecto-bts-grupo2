@@ -590,13 +590,41 @@ tabla(["Tarea", "Estado"], [
     ("Informe de calidad con cifras reales", "Listo, sección 3.5"),
     ("Repositorio GitHub con ramas y CHANGELOG", "Hecho"),
     ("Integrar los capítulos de Data Engineering y Data Analyst", "Hecho: capítulos 6 y 7"),
-    ("Integrar el dashboard y sus capturas", "Pendiente"),
+    ("Integrar el dashboard y sus capturas", "Hecho: capítulo 10"),
     ("Validar con el equipo las metas, la definición de periodo_covid y los eventos", "Pendiente"),
     ("Manifiesto con hash de los datos de NOAA", "Pendiente"),
     ("Reglas R01 a R13 dentro del ETL, con cuarentena", "Pendiente: hoy se verifican después de la carga con checks.sql"),
     ("Etiqueta de versión en Git", "Hecho: 2.0.0"),
     ("Exportar a PDF", "Pendiente"),
 ], anchos=[11.0, 5.0])
+
+# ------------------------------------------------------------------ 10 (Dashboard)
+doc.add_page_break()
+doc.add_heading("10. Dashboard de Power BI", 1)
+p("El dashboard lo construyó Alejandra en Power BI sobre las vistas del esquema mart. El archivo está en dashboard/dashboard_bts_grupo2.pbix "
+  "y el PDF exportado en dashboard/dashboard_bts_grupo2.pdf, para verlo sin Power BI. El archivo no guarda la contraseña de la base. "
+  "Tiene 10 páginas, una por pregunta de negocio. Las cifras se revisaron contra la base y coinciden.")
+p("Las capturas son del PDF exportado, con el filtro de año en 2019 en las tarjetas y los gráficos que lo usan. Las series de tendencia muestran "
+  "los 11 años. Cada página se puede filtrar por año, tipo de aerolínea o aeropuerto según el caso.")
+_dash = [
+    ("Resumen", "Puntualidad mensual frente a la meta propuesta del 80 %, vuelos por año y puntualidad por tipo de aerolínea. La zona gris es el periodo COVID."),
+    ("Aerolíneas", "Ranking por tipo de aerolínea, brecha entre la mejor y la peor del tipo, y gravedad del retraso."),
+    ("Aeropuertos", "Mapa por tamaño de operación y los 30 aeropuertos grandes con más salidas retrasadas."),
+    ("Cuándo volar", "Puntualidad por día de la semana y hora, por mes, franja y temporada, y feriados frente a días normales."),
+    ("Causas y clima", "Participación de cada causa en los minutos de retraso, mezcla por año y peso del clima."),
+    ("Cancelaciones y desvíos", "Cancelaciones por año, causa y aerolínea, y los días con más cancelaciones. En 2020 el 84 % lleva el código de seguridad."),
+    ("COVID-19", "Vuelos y puntualidad de 2020 frente a 2019, caída por aeropuerto y por aerolínea."),
+    ("Retrasos y rutas", "Gravedad del retraso de llegada, colchón de horario, rutas más transitadas y efecto de la distancia."),
+    ("Distribución de retrasos y medianas", "Histogramas por minuto y medianas de KPI-2 y KPI-6, calculadas desde las vistas de histograma."),
+    ("Aerolínea y aeropuerto a la vez", "Cruce de aerolínea y aeropuerto con el rol de origen o destino (R12)."),
+]
+for _i, (_t, _d) in enumerate(_dash, 1):
+    doc.add_heading(f"10.{_i} {_t}", 2)
+    p(_d)
+    _img = B / "docs" / "dashboard" / f"pagina-{_i:02d}.png"
+    doc.add_picture(str(_img), width=Cm(16))
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p(f"Figura 10.{_i}. Página {_i} del dashboard: {_t}.", italica=True, centrado=True)
 
 doc.add_heading("Referencias", 1)
 for r in sorted([
