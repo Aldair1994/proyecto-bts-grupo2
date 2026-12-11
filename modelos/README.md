@@ -8,6 +8,7 @@ Implementa `docs/analisis/03_plan_modelos.md`. Solo el **paso 1** necesita el se
 | `muestra.sql` | Consulta de la muestra (un año por ejecución). Muestreo determinista por hash de `flight_id`. |
 | `extraer_muestra.py` | Corre la consulta año por año y guarda `data/modelos/muestra_AAAA.parquet` + `extraccion.json`. |
 | `descargar_clima.py` | Clima diario observado por aeropuerto (NOAA GHCN-Daily), sin servidor: asigna una estación a cada aeropuerto y guarda `data/modelos/clima_diario.parquet`. |
+| `manifiesto_clima.py` | Hash SHA-256 de cada archivo de NOAA de la caché -> `docs/manifiesto_clima.csv`; con `--verificar` compara una caché nueva contra ese manifiesto. |
 | `comun.py` | Variables permitidas y **prohibidas** (fuga), partición temporal, tasas históricas sin fuga, métricas. |
 | `correlaciones.py` | Matriz Pearson/Spearman y correlación con el objetivo (2.11). |
 | `entrenar.py` | Líneas base + 3 modelos (pregunta 24) y 2 modelos (pregunta 25); métricas, figuras y resumen. |
@@ -39,6 +40,7 @@ export PGHOST=localhost PGPORT=15432 PGDATABASE=bts PGUSER=bts_admin PGPASSWORD=
 
 # 2) Sin servidor (se puede apagar):
 .venv/bin/python modelos/descargar_clima.py                                  # clima NOAA (~25 min la primera vez; queda en caché)
+.venv/bin/python modelos/manifiesto_clima.py --verificar                      # la caché debe dar 411 OK contra docs/manifiesto_clima.csv
 .venv/bin/python modelos/correlaciones.py --datos data/modelos --salida modelos/resultados
 .venv/bin/python modelos/entrenar.py --datos data/modelos --salida modelos/resultados                        # variante itinerario
 .venv/bin/python modelos/entrenar.py --datos data/modelos --salida modelos/resultados/congestion --variables congestion

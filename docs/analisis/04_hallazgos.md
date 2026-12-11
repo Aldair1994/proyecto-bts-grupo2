@@ -308,7 +308,7 @@ Se entrenaron cinco variantes según **cuándo** se hace la predicción y **con 
 - **Interpretación**: confirma con un modelo el hallazgo 5.4 ("avión tardío" es la primera causa, 40 % de los minutos): **el retraso se hereda a lo largo de la rotación del avión**. Son dos herramientas distintas: el modelo de itinerario sirve para planificar (qué rutas y horarios tienen más riesgo) y el operativo para avisar al pasajero y reasignar recursos el mismo día.
 - **Límite del modelo operativo**: no usa nada del propio vuelo, pero **no** se puede aplicar al comprar el boleto. Supone que el tramo anterior se identifica por la matrícula programada (si la aerolínea cambia de avión, la predicción pierde su base).
 
-**Clima externo (NOAA), preguntas 24 y 25.** A cada aeropuerto se le asignó la estación más cercana de la red GHCN-Daily de NOAA con datos de 2010 a 2020 (`modelos/descargar_clima.py`, `data/lookups/airport_estacion_clima.csv`; datos descargados el 2026-11-30): 393 de 394 aeropuertos tienen estación (mediana de 0.9 km; falta Dillingham, Alaska) y el 99.75 % de los vuelos de la muestra tiene dato de lluvia en el origen. Se une por aeropuerto y día de salida.
+**Clima externo (NOAA), preguntas 24 y 25.** A cada aeropuerto se le asignó la estación más cercana de la red GHCN-Daily de NOAA con datos de 2010 a 2020 (`modelos/descargar_clima.py`, `data/lookups/airport_estacion_clima.csv`; datos descargados el 2026-11-30, con el hash de los 411 archivos en `docs/manifiesto_clima.csv`): 393 de 394 aeropuertos tienen estación (mediana de 0.9 km; falta Dillingham, Alaska) y el 99.75 % de los vuelos de la muestra tiene dato de lluvia en el origen. Se une por aeropuerto y día de salida.
 
 | Pregunta (gradient boosting, prueba 2019) | Variante | Precisión | Recall | F1 | AUC-PR | AUC-ROC | Decil de más riesgo |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -442,7 +442,7 @@ La tabla de la sección 7 compara cada objetivo con su meta: cuatro de las siete
 
 ### 10.4 Revisión del proceso y decisión
 
-- **Reproducibilidad y linaje**: muestra, clima, entrenamiento (10 pruebas automáticas) y conciliación corren desde cero con scripts de `modelos/` y `docs/analisis/`; las consultas del informe, con `sql/analisis/correr_todo.sh`. Linaje BTS -> `raw` -> `dw` -> `mart`, con el hash de los 132 archivos de origen en `docs/manifiesto_fuente.csv`.
+- **Reproducibilidad y linaje**: muestra, clima, entrenamiento (12 pruebas automáticas, `modelos/pruebas.py`) y conciliación corren desde cero con scripts de `modelos/` y `docs/analisis/`; las consultas del informe, con `sql/analisis/correr_todo.sh`. Linaje BTS -> `raw` -> `dw` -> `mart`, con el hash de los 132 archivos de origen en `docs/manifiesto_fuente.csv`; el clima de NOAA, con el de sus 411 archivos en `docs/manifiesto_clima.csv`.
 - **Correspondencia con la operación**: el modelo de itinerario usa solo lo que se conoce al programar el vuelo. El operativo supone que el tramo anterior se identifica por la matrícula programada y que su retraso de salida ya se conoce; si la aerolínea cambia de avión, la predicción pierde su base. Los modelos con clima usan clima observado, que no existe antes del vuelo: miden un techo.
 - **Supuestos y riesgos pendientes**: modelos sin calibrar (el puntaje ordena, no es una probabilidad); resultados sobre una muestra y no sobre los 67.2 M de vuelos; `periodo_covid` desde 2020-03-01; la clasificación de aerolíneas por tipo es la del catálogo del Data Administrator.
 
