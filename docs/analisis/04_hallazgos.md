@@ -109,26 +109,38 @@ Cada gráfico se eligió por el **trabajo que hace el dato** (comparar magnitude
 
 - **Un solo eje por gráfico.** Cuando dos medidas tienen escalas distintas (puntualidad y cancelación, volumen y cancelación) van en **dos paneles**, nunca en un eje doble: el eje doble permite fabricar cruces que no existen (F06, F08, F14).
 - **Las barras empiezan en cero.** Las líneas y los puntos pueden acotar el eje para mostrar la variación, y la figura lo dice (F08, F11).
-- **El color hace un solo trabajo por gráfico**: un mismo azul de claro a oscuro para magnitud (mapas, mapa de calor; más oscuro = más retrasos), colores distintos en orden fijo para categorías (causas, estados del vuelo), y gris para lo que es contexto (COVID, líneas base de los modelos). No se usa rojo y verde como única señal.
+- **El color hace un solo trabajo por gráfico**: un mismo azul de claro a oscuro para magnitud (mapas y mapa de calor; el subtítulo dice qué marca el oscuro: más retrasos en los mapas, más puntualidad en F07), colores distintos en orden fijo para categorías (causas, estados del vuelo), y gris para lo que es contexto (COVID, líneas base de los modelos). No se usa rojo y verde como única señal.
 - **Cada porcentaje dice su universo** en el subtítulo o en el eje (sobre operados, sobre programados, sobre cancelados): es la convención de `01_preguntas_kpis.md`.
 - **Mínimo de volumen en los rankings**, indicado en la nota (5,000 operados en aeropuertos y estados, 1,000 en el mapa), para que un aeropuerto con pocos vuelos no encabece la lista por azar.
 - **Etiquetas selectivas**: se rotula el valor donde el lector lo necesita (barras de ranking, aeropuertos citados en el texto), no en cada punto.
 
 **Tratamiento de los casos especiales**
 
-- **COVID**: toda figura con eje de tiempo sombrea en gris desde 2020-03-01. Los promedios "normales" (estacionalidad, 5.2) usan 2010-01 a 2020-02, y 2020 se analiza aparte (5.6). En el dashboard, `periodo_covid` debe ser un filtro visible.
+- **COVID**: toda figura con eje de tiempo sombrea en gris desde 2020-03-01. Los promedios "normales" (estacionalidad, 5.2) usan 2010-01 a 2020-02, y 2020 se analiza aparte (5.6). En el dashboard, `periodo_covid` es un filtro visible ("Periodo", páginas 1 y 4).
 - **Salto de volumen de 2018**: F01 lo anota en el propio gráfico (94.5 % se debe a seis aerolíneas que empezaron a reportar), para que no se lea como crecimiento del tráfico.
 - **Aerolíneas que entran y salen del dato**: el ranking se muestra para un año (2019) y por tipo, no para todo el periodo, porque Spirit, Allegiant o Republic no existen en el dato antes de 2015-2018 y varias fusionadas desaparecen.
 - **Cancelaciones de 2020**: F10 anota que el 84 % lleva código D (seguridad) desde la fuente y no refleja la causa real.
 - **Mapa**: F17 no usa mapa base; Alaska, Hawái y Puerto Rico van en recuadros y Guam queda fuera (lo dice la nota). El color se acota a 8-26 % para que cuatro aeropuertos pequeños extremos no aplanen la escala del resto.
 - **Valores atípicos del retraso**: el histograma agrupa las colas (menos de -45 min y 240 min o más) en la primera y la última cubeta, y lo indica.
 
-**Qué debe conservar el dashboard**
+**Lectura del dashboard de Power BI (capítulo 10)**
 
-- Mismas definiciones y universos que este informe: las medidas dividen sumas de las vistas `mart` (no promedian porcentajes), y con eso las 92 revisiones de `05_conciliacion_marts.md` cuadran, incluidas las medianas desde los histogramas.
-- Filtros de fecha, aerolínea y aeropuerto en una sola fila arriba; el tipo de aerolínea como filtro o como paneles en el ranking.
-- El mapa por aeropuerto ya es posible: `mart.aeropuerto_mensual` trae latitud y longitud de los 394 aeropuertos desde el 2026-11-29.
-- Pendiente: las capturas del dashboard final y su lectura se agregan aquí cuando esté publicado.
+El dashboard (`dashboard/dashboard_bts_grupo2.pbix`, 10 páginas) lee los ocho CSV de las vistas `mart`. Sus capturas están en el capítulo 10 (figuras 10.1 a 10.10), exportadas con Año = 2019 en tarjetas y rankings; las series de tendencia muestran los 11 años. Cubre lo que pide el enunciado:
+
+| Requisito del enunciado | Dónde está | Figura |
+|---|---|---|
+| KPI de puntualidad por aerolínea | Aerolíneas: tarjetas, ranking por tipo, tabla de detalle y gravedad por aerolínea | 10.2 |
+| Mapa geográfico por aeropuerto | Aeropuertos: mapa de puntos (tamaño = salidas operadas) | 10.3 |
+| Distribución de retrasos | Histograma por minuto y medianas (KPI-2); gravedad del retraso por año | 10.9, 10.8 |
+| Comparación programada vs. real | Diferencia entre duración real y programada (KPI-6) y colchón de horario por año | 10.9, 10.8 |
+| Ranking de aerolíneas y aeropuertos | Ranking por tipo de aerolínea; 30 aeropuertos con más vuelos; cruce aerolínea x aeropuerto | 10.2, 10.3, 10.10 |
+| Filtros por fecha, aerolínea y aeropuerto | Año en todas las páginas salvo COVID (que fija 2019 y 2020) y Periodo antes/durante COVID en las páginas 1 y 4; tipo de aerolínea en 2, 5, 6 y 10; aerolínea en 2, 6, 9 y 10; estado y aeropuerto en 3 y 10. La fecha se filtra por año y periodo, no por mes ni por día | 10.1 a 10.10 |
+
+- **Coherencia con este informe.** Las medidas dividen sumas de las vistas `mart` y no promedian porcentajes, igual que las consultas del informe; las 92 revisiones de `05_conciliacion_marts.md` cuadran sobre esas mismas vistas, incluidas las medianas desde los histogramas. Las tarjetas de 2019 repiten las cifras del informe: 7.42 M de vuelos programados, 80.9 % a tiempo, 1.8 % cancelados, 9 de 17 aerolíneas con 80 % o más, mediana de retraso de llegada de -6 min. La página COVID da -44.4 % de vuelos mar-dic y -71.6 % en mayo, como 5.6.
+- **Reglas que conserva.** Títulos y tarjetas dicen el universo del porcentaje (sobre operados, sobre programados, sobre cancelados); las barras parten de cero; los rankings piden un mínimo de vuelos (5,000 salidas operadas en aeropuertos y estados, 1,000 en el mapa, 500 en el cruce); el salto de 2018 (seis aerolíneas nuevas) y el código D de 2020 van anotados en el propio gráfico; el ranking de aerolíneas es de un año y por tipo; el periodo COVID se sombrea en gris en la serie mensual.
+- **Las cifras de las capturas son de 2019 y las del informe, del periodo.** Por eso no coinciden y no se contradicen: minutos controlables 70.3 % en 2019 frente a 71.2 % en 2010-2020 (5.4); meses menos puntuales de 2019 junio (75.3 %) y febrero (76.9 %), frente a junio, julio y diciembre en el promedio 2010-01 a 2020-02 (5.2). Para comparar con una meta hay que poner el filtro en el mismo periodo que la meta.
+- **Tarjeta de la meta de aeropuertos (figura 10.3).** Las salidas retrasadas de 2019 (18.6 %) aparecen junto a la meta (18.6 %), pero la meta no es sobre el total: es sobre el cuartil peor de los 30 aeropuertos más grandes, que en 2019 estuvo en 23.0 % (21.7 % en el periodo). La meta no se cumple, como dice la tabla 7; que las dos tarjetas marquen lo mismo es coincidencia.
+- **Diferencias de diseño con las figuras del informe.** El mapa de Power BI usa mapa base y codifica el volumen con el tamaño; la tasa de retraso aparece al pasar el cursor. F17 colorea por la tasa, así que para leer la geografía del retraso en papel sirve F17 y para explorar sirve el dashboard. El mapa de calor de la figura 10.4 va por hora y día (F07, por franja y día); en los dos el azul oscuro es más puntual. La participación de las causas de un año va en dona (figura 10.5); su evolución, en barras al 100 % como F09. En "Feriados frente a días normales" la puntualidad y la cancelación comparten un eje de 0 a 100 %, y por eso las barras de cancelación (1.8 % y 2.4 %) casi no se ven; el valor va rotulado.
 
 ### 4. Informe de calidad de datos [1.4 a 1.11, 5.9]
 
@@ -370,7 +382,7 @@ Las metas son **propuestas del Data Analyst, por validar con el equipo** (detall
 | 3. Aerolíneas | Tradicional 83.27 %, bajo costo 80.47 %, regional 80.73 %. Brecha dentro del tipo (periodo): tradicional 10.9 pts, bajo costo 8.1, regional 5.4 | Cada aerolínea >= 80 % a tiempo; brecha <= 5 puntos por tipo | No cumplida (9 de 17 aerolíneas en 2019) |
 | 4. Clima y geografía | Clima 4.74 % de los minutos de retraso; 71.2 % aerolínea + avión tardío; clima 42-59 % de las cancelaciones | Explicar >= 70 % de los minutos con causas controlables | Cumplida (71.2 %) |
 | 5. Cancelaciones | 1.94 % (periodo), 1.62 % (pre-COVID), 5.99 % (2020); desvío 0.23 %. Modelo de itinerario: recall 14.5 %, precisión 5.7 %; decil de más riesgo 2.6 veces el promedio. Con clima observado: recall 16.0 %, precisión 27.0 %; 4.9 veces | (a) recall >= 20 % y precisión >= 10 %; (b) decil de más riesgo >= 2 veces el promedio | (a) No cumplida con el umbral de F1 máximo (clima: precisión 27 %, recall 16 %). Cumplida con reserva con un umbral alternativo fijado en validación para recall >= 30 %: en prueba da recall 20.5 % y precisión 23.6 % (17,555 alertas en vez de 11,976; `modelos/resultados/clima/umbrales_p25.csv`). Reserva: el umbral se eligió para alcanzar la meta y el recall cae de 30 % a 20.5 % entre años; además es clima observado, un techo. (b) cumplida |
-| 6. COVID | -44.4 % de vuelos mar-dic; peor mes mayo -71.6 %; máximo 66 % del volumen 2019 | Documentar la caída máxima y el mes de regreso al 80 % de 2019 | Documentado: ningún mes de 2020 llega al 80 % |
+| 6. COVID | -44.4 % de vuelos mar-dic; peor mes mayo -71.6 %; mejor mes de abr-dic, noviembre con 60.5 % del volumen de 2019 (66 % en la mejor semana) | Documentar la caída máxima y el mes de regreso al 80 % de 2019 | Documentado: ningún mes de 2020 llega al 80 % |
 | Modelo (pregunta 24) | AUC-PR 0.298 (itinerario) y 0.592 (operativo); regla de referencia 0.246 | Superar la referencia por >= 0.05 de AUC-PR | Cumplida (+0.052 y +0.346) |
 
 ## 8. Recomendaciones

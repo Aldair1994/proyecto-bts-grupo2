@@ -89,7 +89,7 @@ cancelan los vuelos para priorizar acciones.
   3. ¿Qué aerolíneas y aeropuertos fueron más afectados?
 - **KPI**: `variacion_vuelos_pct_vs_2019` (KPI-7), `pct_cancelados_sobre_programados` (KPI-3), `pct_a_tiempo_sobre_operados` (KPI-1), comparados mes a mes.
 - **Universo**: programados (volumen, cancelación) y operados (puntualidad). Se compara cada mes de 2020 con el mismo mes de 2019. `dim_fecha.periodo_covid = true` desde 2020-03-01 (supuesto).
-- **Valor actual** (ver `04_hallazgos.md` 5.6): -44.4 % de vuelos mar-dic 2020 vs. 2019; peor mes mayo (-71.6 %); 2020 cerró en 55-66 % del volumen de 2019 (sin recuperación); puntualidad mar-dic 91.80 % vs. 81.17 %. **Meta propuesta (por validar con el equipo)**: documentar la caída máxima mensual y el mes en que el volumen vuelve al **80 %** de 2019. **Estado: documentado**: caída máxima en mayo (-71.6 %); **ningún mes de 2020 llega al 80 %** (máximo 66 %), la recuperación queda fuera del periodo del grupo.
+- **Valor actual** (ver `04_hallazgos.md` 5.6): -44.4 % de vuelos mar-dic 2020 vs. 2019; peor mes mayo (-71.6 %); 2020 cerró en 55-66 % del volumen de 2019 (sin recuperación); puntualidad mar-dic 91.80 % vs. 81.17 %. **Meta propuesta (por validar con el equipo)**: documentar la caída máxima mensual y el mes en que el volumen vuelve al **80 %** de 2019. **Estado: documentado**: caída máxima en mayo (-71.6 %); **ningún mes de 2020 llega al 80 %** (de abril a diciembre el máximo es noviembre, con 60.5 %; la mejor semana, 66 %), la recuperación queda fuera del periodo del grupo.
 - **Consultas**: `08_covid_2020.sql` (8.1 a 8.7).
 
 ### Objetivo analítico de modelado (pregunta 24)
