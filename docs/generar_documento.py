@@ -355,7 +355,7 @@ if resumen.exists():
     p("La corrida cubre los 132 archivos mensuales de enero de 2010 a diciembre de 2020: 67,249,397 vuelos en 4,018 días.", italica=True)
     lista([
         "La fuente viene bastante limpia. No hay nulos en los campos obligatorios, ni banderas inválidas, ni horas fuera de rango, ni distancias no positivas. Hay 4 duplicados de la clave natural y 2 casos donde las causas no suman el retraso de llegada.",
-        "Hay 969 vuelos normales sin retraso reportado (0.0014 %) y 352 donde ArrDel15 no coincide con ArrDelay (0.0005 %). Son pocos. En el modelo en estrella, los 352 sin ArrDel15 quedan con estado_vuelo 'Sin dato'; la cuarentena por código de regla sigue como propuesta.",
+        "Hay 969 vuelos normales sin dato de retraso (0.0014 %) y 352 donde ArrDel15 no coincide con ArrDelay (0.0005 %). Son pocos. En el modelo en estrella, los 352 sin ArrDel15 quedan con estado_vuelo 'Sin dato'; la cuarentena (sección 6) los aparta en raw.cuarentena sin quitarlos de la base.",
         "La regla R06 salió más estricta que la realidad. 39,234 vuelos cancelados (0.058 % del total, entre 600 y 1,200 por mes) sí traen hora de salida, porque se cancelaron después de salir de la puerta. No es error de captura: se conservan y se marcan con una bandera, no se rechazan.",
         "Los nulos grandes son legítimos. Las cinco causas de retraso vienen vacías en 82.1 % de los registros porque solo aplican a llegadas con 15 minutos o más. CancellationCode viene vacío en 98.1 % porque solo aplica a cancelados. ArrDelay vacío en 2.17 % corresponde a los cancelados y desviados.",
         "Las tres columnas de Gate Return (FirstDepTime, TotalAddGTime, LongestAddGTime) están vacías en 99.4 % de las filas. Que estén casi siempre vacías es lo esperado: solo traen valor los vuelos que regresaron a la puerta, unos 400 mil. Si la pregunta de regresos a puerta se queda en la lista final se conservan; si se descarta, no hace falta usarlas en el modelo en estrella ni en el dashboard.",
@@ -591,11 +591,11 @@ tabla(["Tarea", "Estado"], [
     ("Repositorio GitHub con ramas y CHANGELOG", "Hecho"),
     ("Integrar los capítulos de Data Engineering y Data Analyst", "Hecho: capítulos 6 y 7"),
     ("Integrar el dashboard y sus capturas", "Hecho: capítulo 10"),
-    ("Validar con el equipo las metas, la definición de periodo_covid y los eventos", "Pendiente"),
-    ("Manifiesto con hash de los datos de NOAA", "Pendiente"),
-    ("Reglas R01 a R13 dentro del ETL, con cuarentena", "Pendiente: hoy se verifican después de la carga con checks.sql"),
+    ("Validar con el equipo las metas, la definición de periodo_covid y los eventos", "Hecho: metas validadas; periodo_covid desde marzo de 2020; eventos solo como contexto"),
+    ("Manifiesto con hash de los datos de NOAA", "Hecho: docs/manifiesto_clima.csv (411 archivos)"),
+    ("Reglas R01 a R13 dentro del ETL, con cuarentena", "Hecho (mínimo viable): raw.cuarentena marca los vuelos que fallan una regla; no se excluyen de raw.flights"),
     ("Etiqueta de versión en Git", "Hecho: 2.0.0"),
-    ("Exportar a PDF", "Pendiente"),
+    ("Exportar a PDF", "Hecho"),
 ], anchos=[11.0, 5.0])
 
 # ------------------------------------------------------------------ 10 (Dashboard)
