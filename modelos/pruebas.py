@@ -148,6 +148,34 @@ def prueba_umbral_para_recall():
     assert (tab.alertas_prueba == tab.vp_prueba + tab.fp_prueba).all()
 
 
+def prueba_manifiesto_clima():
+    import tempfile
+    from pathlib import Path
+
+    import manifiesto_clima as M
+    with tempfile.TemporaryDirectory() as d:
+        cache = Path(d)
+        (cache / "estaciones").mkdir()
+        (cache / "ghcnd-stations.txt").write_text("catalogo")
+        (cache / "estaciones" / "USW00000001.csv").write_text("DATE,PRCP\n2010-01-01,0\n")
+        (cache / "estaciones" / "USW00000002.csv").write_text("")          # candidata sin datos
+        mapa = pd.DataFrame({"iata_code": ["AAA", "BBB", "CCC"],
+                             "estacion_id": ["USW00000001", "USW00000001", None]})
+        man = M.construir(cache, mapa)
+        assert list(man.columns) == M.COLUMNAS and len(man) == 3
+        fila = man.set_index("archivo").loc["estaciones/USW00000001.csv"]
+        assert fila.aeropuertos == "AAA BBB" and fila.bytes == 23 and fila.url.startswith("https://www.ncei")
+        assert man.set_index("archivo").loc["estaciones/USW00000002.csv"].aeropuertos == ""
+        assert man.set_index("archivo").loc["ghcnd-stations.txt"].url.endswith("/ghcn/daily/ghcnd-stations.txt")
+        assert (M.verificar(cache, man).estado == "OK").all()
+        (cache / "estaciones" / "USW00000001.csv").write_text("DATE,PRCP\n2010-01-01,9\n")
+        (cache / "ghcnd-stations.txt").unlink()
+        estados = M.verificar(cache, man).set_index("archivo").estado
+        assert estados["estaciones/USW00000001.csv"] == "DISTINTO"
+        assert estados["ghcnd-stations.txt"] == "FALTA"
+        assert estados["estaciones/USW00000002.csv"] == "OK"
+
+
 if __name__ == "__main__":
     for nombre, f in list(globals().items()):
         if nombre.startswith("prueba_"):

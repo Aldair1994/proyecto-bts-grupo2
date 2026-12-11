@@ -190,8 +190,8 @@ p("Un retraso en un vuelo le cuesta tiempo al pasajero y plata a la aerolínea y
   "lee completos. Nuestro trabajo es convertir once años de ese reporte (2010 a 2020) en un modelo ordenado y en un tablero que "
   "responda dónde, cuándo y con quién se atrasan más los vuelos. Los usuarios del resultado son un analista de operaciones de "
   "una aerolínea o de un aeropuerto, y un pasajero frecuente que quiere decidir con qué aerolínea y a qué hora viajar.")
-p("Trabajamos seis objetivos, dos más de los cuatro mínimos que pide el curso. Las metas que propone el Data Analyst y su estado "
-  "están en el capítulo 7, todavía por validar con el equipo.")
+p("Trabajamos seis objetivos, dos más de los cuatro mínimos que pide el curso. Las metas, propuestas por el Data Analyst y "
+  "validadas por el equipo, y su estado están en el capítulo 7.")
 tabla(["Id", "Objetivo", "Indicador de referencia"], [
     ("O1", "Identificar los aeropuertos con mayor incidencia de retrasos", "Porcentaje de salidas con 15 minutos o más de retraso por aeropuerto y puntualidad de llegada por destino"),
     ("O2", "Determinar patrones estacionales en los vuelos", "Puntualidad y retraso por mes, día de la semana, franja horaria y feriado"),

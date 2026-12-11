@@ -68,6 +68,7 @@ Sube la version mayor porque cambio el esquema: capa nueva `mart` y columnas nue
 - `dw.dim_airline`: columnas `tipo_aerolinea`, `anio_inicio` y `anio_fin`, desde el catalogo.
 - Coordenadas y zona horaria de los 394 aeropuertos (`data/lookups/airport_coords.csv`; OurAirports y timezonefinder), 2026-11-29.
 - Clima diario de NOAA GHCN-Daily para los modelos (`modelos/descargar_clima.py`, `data/lookups/airport_estacion_clima.csv`), descargado el 2026-11-30. No se carga a la base.
+- `docs/manifiesto_clima.csv` y `modelos/manifiesto_clima.py`: hash SHA-256 de los 411 archivos de NOAA usados (2 catálogos de GHCN-Daily y 409 estaciones candidatas, 389 de ellas asignadas a algún aeropuerto); `--verificar` compara una descarga nueva contra el manifiesto.
 - `docs/diccionario_derivados.csv`: columnas de `mart`, coordenadas, estaciones y clima.
 - `docs/fuentes_aerolineas.csv` y `docs/fuentes_eventos.csv`: respaldo de la clasificacion y de los eventos, buscado con ayuda de IA. El Data Administrator reviso los enlaces de los eventos.
 - Documento CRISP-DM: capitulos de Data Engineering y Data Analyst, acceso al servidor, uso de IA del Data Administrator y fuentes complementarias.
