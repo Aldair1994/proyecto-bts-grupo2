@@ -165,11 +165,11 @@ p("Fuente: Bureau of Transportation Statistics, TranStats (On-Time Reporting Car
 doc.add_paragraph()
 p("Grupo 2", centrado=True).runs[0].bold = True
 tabla(["Integrante", "Carné", "Rol"], [
-    ("Marvin Ariel Lau Aspurez", "9515820", "Data Administrator"),
     ("Andoni Aldair Rojas Alvarez", "201213180", "Data Engineering"),
     ("Edwin Antonio López Ordóñez", "200313430", "Data Engineering"),
     ("Mynor Joel Lombardo Molina Guevara", "201503392", "Data Analyst"),
     ("Melani Alejandra López de la Roca", "201900172", "BI Analyst"),
+    ("Marvin Ariel Lau Aspurez", "009515820", "Data Administrator"),
 ], anchos=[8.0, 3.0, 5.0], tam=10)
 doc.add_paragraph()
 p("Diciembre de 2026", centrado=True)
