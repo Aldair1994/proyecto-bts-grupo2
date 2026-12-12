@@ -153,16 +153,26 @@ def toc():
 
 
 # ------------------------------------------------------------------ portada
-for _ in range(5):
+for _ in range(2):
     doc.add_paragraph()
+p("Universidad de San Carlos de Guatemala", centrado=True)
+p("Escuela de Estudios de Postgrado, Maestría en Ingeniería en Ciencias de la Computación", centrado=True)
+p("Curso: Introducción al Análisis de Datos", centrado=True)
+doc.add_paragraph()
 p("Proyecto integrador de Análisis de Datos (CRISP-DM)", centrado=True).runs[0].font.size = Pt(20)
 p("Vuelos comerciales de Estados Unidos, 2010 a 2020", centrado=True).runs[0].font.size = Pt(14)
 p("Fuente: Bureau of Transportation Statistics, TranStats (On-Time Reporting Carrier)", italica=True, centrado=True)
 doc.add_paragraph()
-p("Grupo 2", centrado=True)
-p("Rol del autor: Data Administrator (depuración, diccionario de datos, metadatos, versionado y gobierno de datos)", centrado=True)
-p("Curso: Análisis de Datos", centrado=True)
-p("Noviembre de 2026", centrado=True)
+p("Grupo 2", centrado=True).runs[0].bold = True
+tabla(["Integrante", "Carné", "Rol"], [
+    ("Marvin Ariel Lau Aspurez", "9515820", "Data Administrator"),
+    ("Andoni Aldair Rojas Alvarez", "201213180", "Data Engineering"),
+    ("Edwin Antonio López Ordóñez", "200313430", "Data Engineering"),
+    ("Mynor Joel Lombardo Molina Guevara", "201503392", "Data Analyst"),
+    ("Melani Alejandra López de la Roca", "201900172", "BI Analyst"),
+], anchos=[8.0, 3.0, 5.0], tam=10)
+doc.add_paragraph()
+p("Diciembre de 2026", centrado=True)
 doc.add_page_break()
 doc.add_heading("Contenido", 1)
 toc()
