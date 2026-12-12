@@ -334,7 +334,7 @@ tabla(["Metadato", "Valor"], [
 p("Fuentes complementarias:")
 tabla(["Fuente", "Condiciones y cita", "Cómo queda registrada la versión"], [
     ("OurAirports", "Dominio público, según lo anotado por Data Engineering", "El CSV resultante está versionado en Git"),
-    ("NOAA GHCN-Daily", "El archivo readme del conjunto no declara una licencia; pide citar a Menne et al. (2012) y el conjunto de datos", "Fecha de descarga 30 de noviembre de 2026. Los datos no se suben y todavía no hay manifiesto con hash, así que una descarga posterior podría no coincidir"),
+    ("NOAA GHCN-Daily", "El archivo readme del conjunto no declara una licencia; pide citar a Menne et al. (2012) y el conjunto de datos", "Fecha de descarga 30 de noviembre de 2026. Los datos no se suben; el manifiesto con hash de sus 411 archivos está en docs/manifiesto_clima.csv"),
 ], anchos=[3.2, 6.4, 6.4])
 doc.add_heading("3.4 Observaciones sobre la fuente que afectan el análisis", 2)
 lista([
