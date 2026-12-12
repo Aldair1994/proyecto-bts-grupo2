@@ -192,8 +192,8 @@ viñetas([
      "cuarentena marca los casos y no los borra. Gracias a eso pudimos medir el efecto de la pandemia y decidir en cada informe qué "
      "se excluye."),
     ("Comparar contra una fuente independiente. ", "El propio código no ve ciertos errores. La conciliación año por año encontró 352 "
-     "vuelos sin dato que contaban como puntuales, un código de aerolínea mal asignado (OH era Comair en 2010) y que el 94.5 % del "
-     "salto de volumen de 2018 venía de seis aerolíneas que empezaron a reportar."),
+     "vuelos sin dato que contaban como puntuales, que un mismo código, OH, fue Comair en 2010 y PSA desde 2018 (los unimos por código y "
+     "quedan en una sola fila), y que el 94.5 % del salto de volumen de 2018 venía de seis aerolíneas que empezaron a reportar."),
     ("Separar lo que el análisis puede mover de lo que no. ", "Las dos metas que fallaron dependen de la capacidad de los "
      "aeropuertos y de cada aerolínea. Conviene decir de qué depende una meta antes de fijarla."),
     ("Usar solo lo que se sabe al decidir. ", "El retraso de salida y el de llegada se correlacionan en 0.95, así que usarlo habría "
@@ -202,6 +202,9 @@ viñetas([
      "En 22 de los 393 aeropuertos con estación, esta queda a más de 15 km."),
     ("Dejar decidido lo que no se rehace en una noche. ", "El pipeline completo tarda unas 2.5 horas en el servidor y pide 45 GB "
      "libres. Por eso el dataset limpio se define como reconstruible desde el repositorio y no se exportó la víspera."),
+    ("Hacer cada paso repetible. ", "Cada paso se puede correr dos veces sin duplicar datos: los meses ya procesados se omiten y, "
+     "al recargar, se borra lo que se va a cargar antes de cargarlo. Eso permitió cargar los años en paralelo entre dos personas, "
+     "recargar meses sin miedo y agregar la cuarentena al final sin cambiar ningún resultado."),
     ("Revisión entre compañeros y versiones claras. ", "Los hashes de los 132 archivos de BTS y los 411 de NOAA, el versionado "
      "semántico y los cambios revisados por otro integrante evitaron que el documento, el dashboard y la base dijeran cosas distintas."),
 ])
