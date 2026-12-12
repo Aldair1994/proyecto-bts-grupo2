@@ -14,7 +14,7 @@ Formato de versiones: MAYOR.MENOR.PARCHE. Mayor si cambia el esquema, menor si c
 
 ### Hallazgos de la corrida de calidad
 - Sin nulos en campos obligatorios, banderas invalidas, horas fuera de rango ni distancias no positivas.
-- 4 duplicados de la clave natural, 969 vuelos normales sin retraso, 352 con ArrDel15 incoherente, 2 con causas que no suman.
+- 4 duplicados de la clave natural, 969 vuelos normales sin dato de retraso, 352 con ArrDel15 incoherente, 2 con causas que no suman.
 - 39,234 vuelos cancelados traen hora de salida (se cancelaron tras salir de la puerta); se conservan.
 - Gate Return (FirstDepTime, TotalAddGTime, LongestAddGTime) vacio en 99.4 %.
 
