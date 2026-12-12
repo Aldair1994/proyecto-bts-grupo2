@@ -5,10 +5,21 @@ Curso: Introducción al Análisis de Datos, Maestría en Ingeniería en Ciencias
 
 | Rol | Integrante |
 |---|---|
-| Data Administrator | Marvin |
-| BI Analyst | Melani |
-| Data Analyst | Mynor |
-| Data Engineering | Aldair, Edwin |
+| Data Administrator | Marvin Ariel Lau Aspurez |
+| Data Engineering | Andoni Aldair Rojas Alvarez, Edwin Antonio López Ordóñez |
+| Data Analyst | Mynor Joel Lombardo Molina Guevara |
+| BI Analyst | Melani Alejandra López de la Roca |
+
+## Entregables
+
+| Entregable | Dónde está |
+|---|---|
+| Documento formal CRISP-DM | [`docs/Documento_CRISP-DM_Grupo2.pdf`](docs/Documento_CRISP-DM_Grupo2.pdf) y su fuente en [`docs/Documento_CRISP-DM_Grupo2.docx`](docs/Documento_CRISP-DM_Grupo2.docx) |
+| Modelo en estrella (diagrama y SQL) | Capítulo 6 del documento, [`docs/ingenieria/06_ingenieria.md`](docs/ingenieria/06_ingenieria.md) y [`sql/init/03_dw_star.sql`](sql/init/03_dw_star.sql) |
+| Dataset limpio | Esquema `dw` de la base, versión 2.0.0. Ver [Dataset limpio](#dataset-limpio) |
+| Dashboard público | Ver [Dashboard](#dashboard) |
+| Presentación | [`docs/Presentacion_Grupo2_BTS.pptx`](docs/Presentacion_Grupo2_BTS.pptx) |
+| Repositorio de GitHub | Este repositorio. La versión final lleva la etiqueta `2.0.0` |
 
 ## Arquitectura
 
@@ -38,12 +49,17 @@ El detalle de cada columna y las reglas de negocio están en [`docs/columnas.md`
 ├── .env.example            # credenciales de ejemplo (copiar a .env)
 ├── sql/
 │   ├── init/               # se ejecuta solo al crear la base: esquemas y tablas
-│   └── build/              # construye el modelo estrella (lo corre p5_build_star.py)
+│   ├── build/              # modelo estrella, marts y cuarentena (los corre el ETL)
+│   ├── analisis/           # consultas del informe de hallazgos
+│   └── quality/            # verificaciones de calidad
 ├── etl/
 │   ├── config.py           # rango de años, rutas y columnas seleccionadas
-│   ├── p1_download.py … p5_build_star.py
+│   ├── p1_download.py … p7_cuarentena.py
 │   └── run_pipeline.py     # orquestador
-├── docs/columnas.md        # diccionario de datos inicial
+├── calidad/                # perfilado de calidad y diccionario de datos
+├── modelos/                # muestra, correlaciones y modelos de retraso y cancelación
+├── dashboard/              # .pbix de Power BI y su exportación en PDF
+├── docs/                   # documento, presentación, diccionarios, marts y análisis
 └── data/                   # zips, parquet, lookups y logs (no se suben a git)
 ```
 
@@ -83,7 +99,7 @@ Los logs quedan en `data/logs/pipeline_AAAAMMDD.log`.
 
 ### 3. Conectarse
 - **Power BI / DBeaver / pgAdmin:** host del servidor, puerto `5432`, base `bts` y el usuario y la contraseña del `.env`.
-- Para el dashboard, usar las tablas del esquema `dw`.
+- El dashboard lee las vistas del esquema `mart` (con copia en CSV en `docs/mart_*.csv`); para análisis propios, usar el esquema `dw`.
 
 ### Tablas de referencia (lookups)
 `data/lookups/L_UNIQUE_CARRIERS.csv` y `data/lookups/L_AIRPORT_ID.csv` se descargaron a mano con el botón *Get Lookup Table* de BTS (la descarga automática devuelve HTML) y están versionadas en el repositorio, así que no hay que volver a bajarlas.
@@ -129,11 +145,12 @@ Dashboard de Power BI, de 10 páginas, publicado en modo público: [abrir el das
 
 El archivo está en [`dashboard/dashboard_bts_grupo2.pbix`](dashboard/dashboard_bts_grupo2.pbix) y una exportación en PDF en [`dashboard/dashboard_bts_grupo2.pdf`](dashboard/dashboard_bts_grupo2.pdf). Lee las vistas del esquema `mart` y no guarda la contraseña de la base.
 
-## Pendientes
-- [ ] Confirmar las columnas cuando el grupo cierre las preguntas de negocio
-- [ ] `data/lookups/airport_coords.csv` (latitud, longitud y zona horaria) para el mapa y la estandarización horaria
-- [ ] Limpieza adicional (duplicados, valores fuera de rango) según el informe de calidad
-- [ ] Dataset final para los modelos (Data Analyst)
+## Mejoras futuras
+
+- Exportar el esquema `dw` a Parquet y publicarlo en Drive, para tener el dataset limpio sin reconstruirlo.
+- Sustituir el clima observado de los modelos por el pronóstico del día anterior y calibrar los modelos.
+- Cargar el clima de NOAA a la base y al dashboard, hoy solo se usa en los modelos.
+- Monitorear la prevalencia, la precisión y el recall cada semana, y reentrenar cada año o si el AUC-PR baja de 0.50.
 
 ## Uso de IA
 Partes del código de este repositorio se generaron con asistencia de IA (Claude, de Anthropic) y el equipo las revisó, probó y ajustó. Se documenta como pide el curso.
