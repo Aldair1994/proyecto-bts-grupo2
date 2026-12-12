@@ -96,6 +96,12 @@ Los logs quedan en `data/logs/pipeline_AAAAMMDD.log`.
 ### Si falla la descarga de BTS
 - **Zips mensuales:** se pueden bajar a mano desde la página de BTS y guardar en `data/raw_zip/` con el nombre `bts_ontime_AAAA_MM.zip`.
 
+## Dashboard
+
+Dashboard de Power BI, de 10 páginas, publicado en modo público: [abrir el dashboard](https://app.powerbi.com/view?r=eyJrIjoiNDJlODQwZWItYTg4NC00MWNkLWE1OGYtOGFhNGE5NDQ3OTZjIiwidCI6IjIzYjVhMmVmLTM0OTYtNGEwYy04Y2ExLWI1ODM3OWI3YTQ0YyIsImMiOjR9&disablecdnExpiration=1797072115).
+
+El archivo está en [`dashboard/dashboard_bts_grupo2.pbix`](dashboard/dashboard_bts_grupo2.pbix) y una exportación en PDF en [`dashboard/dashboard_bts_grupo2.pdf`](dashboard/dashboard_bts_grupo2.pdf). Lee las vistas del esquema `mart` y no guarda la contraseña de la base.
+
 ## Pendientes
 - [ ] Confirmar las columnas cuando el grupo cierre las preguntas de negocio
 - [ ] `data/lookups/airport_coords.csv` (latitud, longitud y zona horaria) para el mapa y la estandarización horaria
