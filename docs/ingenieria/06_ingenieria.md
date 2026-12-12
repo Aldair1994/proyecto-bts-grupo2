@@ -64,7 +64,7 @@ Las reglas están en `sql/build/20_fact_flights.sql` y siguen las definiciones d
 | `retraso_total` | Minutos de retraso positivo en la llegada; nulo si cancelado o desviado | — |
 | `bloque_salida_id` | Hora programada de salida (0 a 23) | — |
 
-- **Sin dato**: 352 vuelos operados no traen la bandera de llegada ni los minutos de retraso. Antes se contaban como "a tiempo"; se corrigió y coincide con la regla R08 del Data Administrator.
+- **Sin dato**: 352 vuelos operados traen el indicador de retraso de llegada (`ArrDel15`) incoherente con los minutos de retraso. Antes se contaban como "a tiempo"; se corrigió y coincide con la regla R08 del Data Administrator.
 - **Sin retraso**: la categoría se llamaba "A tiempo", igual que un valor de `estado_vuelo`. Se renombró a pedido del Data Analyst para que no se confundan.
 - **Criterio oficial**: "a tiempo" es llegar con menos de 15 minutos de retraso, igual que BTS.
 
@@ -104,7 +104,7 @@ Cada cifra se comparó contra una fuente independiente, no solo contra el propio
 - **Reglas de calidad**: `sql/quality/checks.sql` (reglas R01 a R13) pasó completo sobre la base cargada. La evidencia está en `docs/calidad/servidor/`.
 - **Cuarentena**: el paso 7 aparta en `raw.cuarentena` los vuelos que fallan R01, R02, R04 a R10, sin sacarlos de la base: 4 copias duplicadas (R01), 969 vuelos normales sin dato de retraso (R07), 352 con `arr_del15` incoherente (R08) y 2 con causas que no suman (R09); las demás reglas dan 0. No entran los 39,234 cancelados con hora de salida (R06, son reales), los 635 retrasos atípicos (R11, solo se marcan), ni R03 (el tipo `boolean` ya lo garantiza), R12 (conciliación por mes, arriba) y R13 (la caída de 2020 es real). Como no se borra nada, el total sigue en 67,249,397 y el mart no cambia.
 - **Contra la cifra oficial**: sobre todos los vuelos programados, 2010 da 79.8 % a tiempo, la cifra que publicó BTS para ese año.
-- **Dashboard contra informe**: el Data Analyst concilió las vistas `mart` contra las consultas de análisis: las 55 revisiones cuadran (`docs/analisis/05_conciliacion_marts.md`).
+- **Dashboard contra informe**: el Data Analyst concilió las vistas `mart` contra las consultas de análisis: las 92 revisiones cuadran (`docs/analisis/05_conciliacion_marts.md`).
 
 ## 4. Modelo de datos
 

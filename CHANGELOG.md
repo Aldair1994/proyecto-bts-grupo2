@@ -66,6 +66,7 @@ Sube la version mayor porque cambio el esquema: capa nueva `mart` y columnas nue
 - `docs/Documento_CRISP-DM_Grupo2.pdf`: exportación final del documento.
 - Portada del documento con universidad, curso, fecha y la tabla de integrantes del grupo con carné y rol.
 - `docs/Informe_final_Grupo2.docx` y `.pdf`: informe final del proyecto (resultados, decisiones, lecciones aprendidas y mejoras futuras), con su generador `docs/generar_informe_final.py`.
+- Documento CRISP-DM: se alinearon cuatro frases con el resto del texto: 92 revisiones de conciliación (6.3.6), manifiesto con hash de NOAA existente (3.3), los 352 vuelos descritos como indicador de retraso incoherente (6.3.4) y objetivos de la sección 7.10.3 (cuatro cumplidos, uno parcial, dos no cumplidos).
 - Esquema `mart` con ocho vistas materializadas (cinco originales y tres del PR 16: dos histogramas y el cruce aerolinea x aeropuerto; `sql/build/30_marts.sql`, paso `marts`). Los CSV de las cinco originales estan en `docs/mart_*.csv`.
 - `dw.dim_airline`: columnas `tipo_aerolinea`, `anio_inicio` y `anio_fin`, desde el catalogo.
 - Coordenadas y zona horaria de los 394 aeropuertos (`data/lookups/airport_coords.csv`; OurAirports y timezonefinder), 2026-11-29.
