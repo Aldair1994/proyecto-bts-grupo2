@@ -96,6 +96,33 @@ Los logs quedan en `data/logs/pipeline_AAAAMMDD.log`.
 ### Si falla la descarga de BTS
 - **Zips mensuales:** se pueden bajar a mano desde la página de BTS y guardar en `data/raw_zip/` con el nombre `bts_ontime_AAAA_MM.zip`.
 
+## Dataset limpio
+
+El dataset limpio del proyecto es el esquema `dw` de la base PostgreSQL, en su versión **2.0.0** (etiqueta `2.0.0` de este repositorio):
+
+| Tabla | Filas | Qué contiene |
+|---|---:|---|
+| `dw.fact_flights` | 67,249,397 | Un registro por vuelo programado, de enero de 2010 a diciembre de 2020. Particionada por año |
+| `dw.dim_fecha` | 4,018 | Año, trimestre, mes, semana ISO, día, feriado, temporada y periodo COVID |
+| `dw.dim_airline` | 22 | Aerolíneas, con su tipo y los años con datos |
+| `dw.dim_airport` | 394 | Aeropuertos, con ciudad, estado, coordenadas y zona horaria. Sirve de origen y de destino |
+| `dw.dim_bloque_horario` | 24 | Bloque horario de salida y franja del día |
+| `dw.dim_cancelacion` | 4 | Causa de cancelación (A a D) |
+
+Es el resultado de limpiar y tipar los 132 archivos mensuales de BTS (46 de las 109 columnas) y de aplicar las reglas de negocio de la tabla de hechos. No se borra ningún vuelo: los que fallan una regla de calidad se marcan en `raw.cuarentena` y siguen en la tabla de hechos. El detalle de cada columna está en [`docs/columnas.md`](docs/columnas.md) y el modelo, en el capítulo 6 del documento y en [`docs/ingenieria/06_ingenieria.md`](docs/ingenieria/06_ingenieria.md).
+
+Los 67 millones de filas no caben en GitHub, así que el dataset no se versiona: se reconstruye desde el repositorio. Después de levantar la base (paso 1 del manual de instalación):
+
+```bash
+docker compose run --rm etl python etl/run_pipeline.py --start 2010 --end 2020
+```
+
+Para comprobar que quedó completo:
+
+```sql
+SELECT count(*) FROM dw.fact_flights;   -- 67249397
+```
+
 ## Dashboard
 
 Dashboard de Power BI, de 10 páginas, publicado en modo público: [abrir el dashboard](https://app.powerbi.com/view?r=eyJrIjoiNDJlODQwZWItYTg4NC00MWNkLWE1OGYtOGFhNGE5NDQ3OTZjIiwidCI6IjIzYjVhMmVmLTM0OTYtNGEwYy04Y2ExLWI1ODM3OWI3YTQ0YyIsImMiOjR9&disablecdnExpiration=1797072115).
